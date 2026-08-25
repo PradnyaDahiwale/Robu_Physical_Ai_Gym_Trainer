@@ -1,0 +1,6 @@
+# Runtime (UNO Q, WS-4) Python dependencies.
+#
+# Install: pip install -r runtime/requirements.txt
+
+bleak>=1.0        # BLE central for sensor_manager (glove ingest, ADR-0002)
+pyttsx3           # offline TTS for voice.py; falls back to espeak/print if absent

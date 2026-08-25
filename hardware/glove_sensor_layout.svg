@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="820" viewBox="0 0 1100 820" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 26px; font-weight: bold; fill: #1a2332; }
+      .subtitle { font-size: 14px; fill: #55617a; }
+      .glovefill { fill: #eef2f8; stroke: #7f8db0; stroke-width: 2.5; }
+      .zonelbl { font-size: 12.5px; fill: #1a2332; }
+      .callout { font-size: 13px; fill: #1a2332; }
+      .calloutb { font-size: 13px; font-weight: bold; fill: #1a2332; }
+      .note { font-size: 11.5px; fill: #55617a; }
+      .lead { stroke: #4a5878; stroke-width: 1.4; fill: none; }
+      .legendbox { font-size: 12px; fill: #1a2332; }
+      .secthead { font-size: 14px; font-weight: bold; fill: #1a2332; }
+    </style>
+    <marker id="dot" markerWidth="8" markerHeight="8" refX="4" refY="4">
+      <circle cx="4" cy="4" r="3" fill="#4a5878"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="40" y="44" class="title">GymMind AI — Smart Glove Sensor Layout (v2, budget build)</text>
+  <text x="40" y="66" class="subtitle">Palmar (inside) view, left glove · single palm-center FSR · aligns with firmware/glove BLE packet</text>
+
+  <!-- ==================== GLOVE OUTLINE (palmar view) ==================== -->
+  <!-- Palm -->
+  <path class="glovefill" d="
+    M 250 470
+    Q 245 560 285 615
+    Q 330 665 405 665
+    Q 480 665 505 605
+    L 505 430
+    Q 505 400 485 395
+    L 270 395
+    Q 250 405 250 470 Z"/>
+
+  <!-- Thumb -->
+  <path class="glovefill" d="M 250 500 Q 195 500 178 545 Q 165 585 200 605 Q 235 615 258 585 L 268 520 Q 262 502 250 500 Z"/>
+
+  <!-- Fingers (index, middle, ring, pinky) -->
+  <path class="glovefill" d="M 278 395 L 278 250 Q 278 232 296 232 Q 314 232 314 250 L 314 398 Z"/>
+  <path class="glovefill" d="M 330 393 L 330 220 Q 330 202 348 202 Q 366 202 366 220 L 366 396 Z"/>
+  <path class="glovefill" d="M 382 393 L 382 232 Q 382 214 400 214 Q 418 214 418 232 L 418 397 Z"/>
+  <path class="glovefill" d="M 432 398 L 432 268 Q 432 250 449 250 Q 466 250 466 268 L 466 405 Z"/>
+
+  <!-- ==================== SENSORS ==================== -->
+
+  <!-- Single palm-center FSR406 (39.6mm sq., single-zone) -->
+  <g>
+    <rect x="322" y="488" width="52" height="52" rx="4" fill="#e8743b" stroke="#a8461a" stroke-width="1.5"/>
+    <text x="348" y="518" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">FSR406</text>
+  </g>
+
+  <!-- IMU on back-of-hand centroid (dashed = on dorsal side, shown through) -->
+  <rect x="360" y="455" width="52" height="40" rx="6" fill="#3b7de8" stroke="#1a4a9a" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="386" y="479" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">IMU</text>
+
+  <!-- Haptic motor removed (see ADR / decision: no haptic in glove). -->
+
+  <!-- MCU + BLE + battery on wrist cuff -->
+  <rect x="300" y="640" width="120" height="60" rx="8" fill="#2e9e6b" stroke="#1c6544" stroke-width="2"/>
+  <text x="360" y="665" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">ESP32-C3-MINI-1</text>
+  <text x="360" y="683" text-anchor="middle" font-size="10" fill="#eaffee">BLE 5.0 · LiPo</text>
+
+  <!-- ==================== CALLOUT LEADS + LABELS ==================== -->
+
+  <!-- FSR callout -->
+  <line class="lead" x1="374" y1="510" x2="620" y2="360" marker-end="url(#dot)"/>
+  <text x="628" y="352" class="calloutb">FSR406 — single palm-center taxel</text>
+  <text x="628" y="371" class="callout">Thenar/palm-center, under the bar/DB contact line</text>
+  <text x="628" y="388" class="note">39.6mm sq. active area, single zone (Interlink FSR406).</text>
+  <text x="628" y="403" class="note">Budget cut: no per-finger array → total grip force /</text>
+  <text x="628" y="418" class="note">fatigue trend only, not symmetry/distribution.</text>
+
+  <!-- IMU callout -->
+  <line class="lead" x1="412" y1="470" x2="620" y2="475" marker-end="url(#dot)"/>
+  <text x="628" y="470" class="calloutb">MPU6050 — 6-axis IMU (accel + gyro)</text>
+  <text x="628" y="489" class="callout">Back-of-hand centroid, over metacarpals</text>
+  <text x="628" y="506" class="note">Rigid mount, minimal soft-tissue wobble. 100 Hz, I2C.</text>
+  <text x="628" y="521" class="note">No magnetometer — relative motion only (rep/tempo).</text>
+
+  <!-- Haptic callout removed. -->
+
+  <!-- MCU callout -->
+  <line class="lead" x1="420" y1="670" x2="620" y2="640" marker-end="url(#dot)"/>
+  <text x="628" y="633" class="calloutb">ESP32-C3-MINI-1 + BLE + battery (wrist cuff)</text>
+  <text x="628" y="652" class="callout">Heaviest parts at wrist = least motion interference</text>
+  <text x="628" y="669" class="note">FSR on native ADC1 (GPIO3), IMU on I2C (GPIO4/5).</text>
+  <text x="628" y="684" class="note">Custom GATT (notify). See schematic.svg for wiring.</text>
+
+  <!-- Wiring note -->
+  <text x="628" y="716" class="note">Flex leads run palm sensor → wrist MCU along the back</text>
+  <text x="628" y="731" class="note">of the hand (least flexion, protects wiring).</text>
+
+  <!-- ==================== LEGEND ==================== -->
+  <text x="40" y="720" class="secthead">Legend</text>
+  <rect x="40" y="732" width="18" height="18" rx="3" fill="#e8743b" stroke="#a8461a" stroke-width="1.5"/>
+  <text x="66" y="746" class="legendbox">FSR406 taxel (palmar)</text>
+  <rect x="230" y="732" width="18" height="18" rx="3" fill="#3b7de8" stroke="#1a4a9a" stroke-width="1.5" stroke-dasharray="4 2"/>
+  <text x="256" y="746" class="legendbox">MPU6050 IMU (dorsal)</text>
+  <rect x="410" y="732" width="18" height="18" rx="3" fill="#2e9e6b" stroke="#1c6544" stroke-width="1.5"/>
+  <text x="436" y="746" class="legendbox">ESP32-C3/BLE/battery</text>
+  <text x="40" y="778" class="note">Dashed = mounted on back of hand (dorsal), drawn through the glove. Solid = palm side (palmar).</text>
+  <text x="40" y="796" class="note">Mirror this layout for the right glove. glove_id: 0 = left, 1 = right (BLE packet).</text>
+</svg>

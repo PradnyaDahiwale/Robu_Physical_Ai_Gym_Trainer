@@ -1,0 +1,165 @@
+GymMind AI - ESP32-C3 Super Mini flashing via external FTDI USB-to-TTL adapter
+================================================================================
+
+Use this if the board's onboard USB-C port is unreliable (power-cycling /
+disconnect loop / no COM port). An external FTDI adapter bypasses the
+onboard USB circuitry entirely and talks straight to the chip's UART0 pins.
+
+
+------------------------------------------------------------
+WIRING DIAGRAM (text form)
+------------------------------------------------------------
+
+    FTDI ADAPTER                       ESP32-C3 SUPER MINI
+   +---------------+                  +----------------------+
+   |               |                  |                      |
+   |   TXD  o------+----------------->o  RX  (GPIO20 / RX0)   |
+   |               |                  |                      |
+   |   RXD  o<-----+------------------o  TX  (GPIO21 / TX0)   |
+   |               |                  |                      |
+   |   GND  o------+----------------->o  GND                  |
+   |               |                  |                      |
+   |   3V3  o------+----------------->o  3V3   (see power note)|
+   |               |                  |                      |
+   |  (VCC/5V: leave disconnected     |  GPIO9 (BOOT) --------+---> jumper to GND
+   |   if using 3V3 line above)       |                       |    to enter download mode
+   +---------------+                  +----------------------+
+
+    USB (to laptop) <--- FTDI adapter's own USB port
+
+
+------------------------------------------------------------
+PIN-BY-PIN TABLE
+------------------------------------------------------------
+
+| FTDI adapter pin | Connects to (ESP32-C3 Super Mini) | Notes                                  |
+|-------------------|-------------------------------------|-----------------------------------------|
+| TXD               | RX  (GPIO20, silkscreen "RX0")     | Crossed: adapter TX -> board RX          |
+| RXD               | TX  (GPIO21, silkscreen "TX0")     | Crossed: adapter RX -> board TX          |
+| GND               | GND (any GND pin)                  | Common ground - required                |
+| 3V3               | 3V3                                 | ONLY if board is not also powered by USB |
+| VCC/5V            | (leave disconnected)                | Do not connect if using the 3V3 line     |
+
+IMPORTANT: Never connect both the FTDI's 3V3/5V pin AND power the board
+from anywhere else at the same time unless you know both rails agree -
+back-feeding two power sources into one board can damage it. Pick ONE
+power source: either the FTDI's 3V3 pin, OR the board's own USB-C (if
+that's still delivering power even while unreliable for data), not both.
+
+
+------------------------------------------------------------
+MPU6050 WIRING (shares the board with the FTDI UART wiring above)
+------------------------------------------------------------
+
+This build (firmware/glove/src/main.cpp) reads the MPU6050 over I2C on
+GPIO4 (SDA) / GPIO5 (SCL) — see hardware/glove_schematic.svg. The FSR406
+pressure sensor (GPIO3/ADC1_CH3) is left unwired for now per current scope;
+firmware still reads it but no sensor needs to be connected yet.
+
+    MPU6050 BREAKOUT                    ESP32-C3 SUPER MINI
+   +---------------+                  +----------------------+
+   |               |                  |                      |
+   |   VCC  o------+----------------->o  3V3                  |
+   |               |                  |                      |
+   |   GND  o------+----------------->o  GND                  |
+   |               |                  |                      |
+   |   SCL  o------+----------------->o  GPIO5                |
+   |               |                  |                      |
+   |   SDA  o------+----------------->o  GPIO4                |
+   |               |                  |                      |
+   |   AD0  o------+----------------->o  GND (or leave         |
+   |               |                  |   floating - both     |
+   |               |                  |   pull AD0 low,       |
+   |               |                  |   giving I2C addr     |
+   |               |                  |   0x68, which is      |
+   |               |                  |   what main.cpp        |
+   |               |                  |   expects)             |
+   +---------------+                  +----------------------+
+
+| MPU6050 pin | Connects to (ESP32-C3 Super Mini) | Notes                        |
+|-------------|-------------------------------------|-------------------------------|
+| VCC         | 3V3                                 | Same 3V3 rail the FTDI/board uses - do not also feed it 5V |
+| GND         | GND                                 | Common ground with FTDI + board |
+| SCL         | GPIO5                               | I2C clock (Wire.begin(4, 5) in main.cpp) |
+| SDA         | GPIO4                               | I2C data |
+| AD0         | GND or floating                     | Keeps I2C address at 0x68 (main.cpp hardcodes MPU_ADDR = 0x68) |
+| XDA / XCL   | leave unconnected                   | Auxiliary I2C master pins, unused here |
+| INT         | leave unconnected                   | Not used by this firmware (polling, no interrupt) |
+
+This wiring can be done at the same time as the FTDI UART wiring above -
+GND is shared across FTDI, ESP32-C3, and MPU6050 (three-way common ground).
+Since the FTDI's 3V3 line is already powering the ESP32-C3 during flashing
+(per the power note above), just tap the same 3V3 and GND rails for the
+MPU6050 too rather than routing power separately.
+
+The MPU6050 does not need to be connected to flash the firmware - only
+needed afterward to verify the IMU actually reports data (see Step 5,
+"Verify"). If GPIO9 is being jumpered to GND for download mode, that is
+a different pin from I2C (SDA/SCL) so there's no conflict.
+
+------------------------------------------------------------
+ENTERING DOWNLOAD (BOOT) MODE MANUALLY
+------------------------------------------------------------
+
+The Super Mini may not expose a dedicated BOOT button on all revisions.
+To force the chip into the ROM bootloader over these raw UART pins:
+
+1. Connect GPIO9 to GND (jumper wire, or hold with a finger via a wire).
+2. While GPIO9 is held to GND, power on the board (plug in FTDI's USB
+   side, or apply power) OR toggle RESET (EN pin) if a reset button/pin
+   is exposed - momentarily pull EN low then let it float high again.
+3. Keep GPIO9 grounded through power-up / reset. Release it about 1-2
+   seconds after power comes up.
+4. The chip is now in download mode and ready for esptool.
+
+If your Super Mini variant has a labeled BOOT button/pad, that button
+already does the GPIO9-to-GND job for you - just hold it while
+powering up instead of jumpering GPIO9 by hand.
+
+
+------------------------------------------------------------
+FLASHING COMMAND (from Windows, once wired up)
+------------------------------------------------------------
+
+1. Plug the FTDI adapter into the Windows laptop's USB port.
+2. Device Manager -> Ports (COM & LPT) -> note the FTDI's COM port
+   (usually shows as "USB Serial Port (COMx)" - FTDI's own driver
+   auto-installs on Windows 10/11, or grab it from ftdichip.com if not).
+3. Put the board in download mode as above (GPIO9 to GND during power-up).
+4. Copy the 3 built glove binaries to Windows first if you haven't
+   (see FLASH_FROM_WINDOWS.txt in this same build_output/ folder for the
+   scp commands and offsets).
+5. Flash (replace COM6 with the FTDI adapter's actual port):
+
+esptool.py --chip esp32c3 --port COM6 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 4MB 0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin
+
+Note: use --flash_mode dio, not qio. Many ESP32-C3 Super Mini clone
+boards have onboard flash that doesn't reliably support QIO - it boot
+loops on the ROM banner forever (TG0WDT_SYS_RST / RTCWDT_RTC_RST) and
+never reaches the app. If you already flashed with qio and are seeing
+that loop, erase first then reflash with dio:
+
+esptool.py --chip esp32c3 --port COM6 --baud 115200 erase_flash
+
+esptool.py --chip esp32c3 --port COM6 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 4MB 0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin
+
+If it still loops, also try --flash_freq 40m.
+
+6. After flashing, release GPIO9 from GND and reset/power-cycle the
+   board normally - it should boot into the app and advertise BLE as
+   "GymMind-Glove-0".
+
+
+------------------------------------------------------------
+TROUBLESHOOTING
+------------------------------------------------------------
+
+- No COM port for the FTDI adapter at all: install the FTDI VCP driver
+  from ftdichip.com/drivers (search "FTDI VCP driver Windows").
+- esptool times out / "Failed to connect": double check TX/RX are
+  CROSSED (adapter TX -> board RX, adapter RX -> board TX, not
+  straight-through), and that GPIO9 is still grounded at the moment
+  esptool starts (release only after flashing begins, not before).
+- Still nothing: try swapping TX/RX (some board silkscreens label from
+  the board's own perspective, so "RX0"/"TX0" naming can be ambiguous
+  depending on the specific Super Mini clone/vendor).

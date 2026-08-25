@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI-Gym-Trainer — Technical Documentation</title>
+<style>
+  :root{
+    --ink:#1f2430;
+    --muted:#6b7280;
+    --frame:#d7dbe3;
+    --accent:#2f6fed;
+    --warn-bg:#fff6e5;
+    --warn-border:#e8b93a;
+    --code-bg:#f4f6f9;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    background:#ffffff;
+    margin:0;
+    font-family:Arial,Helvetica,"Segoe UI",sans-serif;
+    color:var(--ink);
+    line-height:1.55;
+  }
+  .page{
+    max-width:900px;
+    margin:0 auto;
+    padding:40px 24px 80px;
+  }
+
+  /* ---- Title page ---- */
+  .titlepage{
+    text-align:center;
+    padding:60px 10px 40px;
+    border-bottom:1px solid var(--frame);
+    margin-bottom:40px;
+  }
+  .titlepage .kicker{
+    color:var(--muted);
+    font-size:13px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin:0 0 14px;
+  }
+  .titlepage h1{
+    font-size:34px;
+    margin:0 0 10px;
+    font-weight:700;
+  }
+  .titlepage .tagline{
+    font-size:17px;
+    color:var(--muted);
+    font-style:italic;
+    max-width:640px;
+    margin:0 auto 18px;
+  }
+  .titlepage .status{
+    font-size:13.5px;
+    color:var(--muted);
+  }
+
+  /* ---- Section headings ---- */
+  h2{
+    font-size:23px;
+    margin:56px 0 4px;
+    padding-bottom:8px;
+    border-bottom:2px solid var(--ink);
+  }
+  h2 .num{color:var(--accent);margin-right:8px;}
+  h3{
+    font-size:17px;
+    margin:28px 0 8px;
+    color:var(--ink);
+  }
+  p{margin:10px 0;}
+
+  /* ---- Tables ---- */
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:16px 0 20px;
+    font-size:14.5px;
+  }
+  th,td{
+    border:1px solid var(--frame);
+    padding:8px 10px;
+    text-align:left;
+    vertical-align:top;
+  }
+  th{
+    background:#f4f6f9;
+    font-weight:700;
+  }
+  tr:nth-child(even) td{background:#fafbfc;}
+
+  /* ---- Code / pre ---- */
+  pre{
+    background:var(--code-bg);
+    border:1px solid var(--frame);
+    border-radius:6px;
+    padding:14px 16px;
+    overflow-x:auto;
+    font-size:13px;
+    line-height:1.5;
+    font-family:"Consolas","Courier New",monospace;
+  }
+  code{
+    font-family:"Consolas","Courier New",monospace;
+    background:var(--code-bg);
+    padding:1px 5px;
+    border-radius:3px;
+    font-size:13px;
+  }
+  pre code{background:none;padding:0;}
+
+  /* ---- Notes / warnings ---- */
+  .note{
+    background:#eef3fe;
+    border-left:4px solid var(--accent);
+    padding:10px 14px;
+    margin:16px 0;
+    font-size:14.5px;
+  }
+  .warn{
+    background:var(--warn-bg);
+    border-left:4px solid var(--warn-border);
+    padding:10px 14px;
+    margin:16px 0;
+    font-size:14.5px;
+  }
+
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:4px 0;}
+
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  .check{color:#1a8a4a;font-weight:700;}
+  .cross{color:#c0392b;font-weight:700;}
+
+  .diagram-embed{
+    border:1px solid var(--frame);
+    border-radius:6px;
+    margin:16px 0;
+    overflow:hidden;
+    background:#fff;
+  }
+  .diagram-embed iframe{
+    display:block;
+    width:100%;
+    height:520px;
+    border:0;
+  }
+
+  footer{
+    margin-top:60px;
+    padding-top:16px;
+    border-top:1px solid var(--frame);
+    color:var(--muted);
+    font-size:12.5px;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ 1. TITLE PAGE ============ -->
+  <div class="titlepage">
+    <p class="kicker">AI-Gym-Trainer</p>
+    <h1>AI-Gym-Trainer</h1>
+    <p class="tagline">Interactive Physical AI Platform for Intelligent Strength Training —
+      an edge-first AI strength-training coach that fuses camera pose analysis,
+      smart-glove IMU sensing, and derived biomechanics into
+      real-time on-screen technique cues — with spoken/audio delivery and a
+      conversational Android companion planned as future work.</p>
+  </div>
+
+  <!-- ============ 2. ABSTRACT ============ -->
+  <h2><span class="num">2.</span>Abstract</h2>
+  <p>AI-Gym-Trainer is an edge-first Physical AI coach for strength training that fuses
+    three sensing modalities — camera-based pose analysis, smart-glove IMU
+    sensing, and derived biomechanics — into real-time technique
+    coaching delivered as on-screen text cues; spoken/audio delivery and a
+    conversational Android companion with persistent workout memory are planned
+    future work (see §12). A single mono camera (Hy-Usb2.0*MIC) tracks
+    upper-body pose; a wrist-worn glove streams 6-axis IMU
+    data over BLE. These streams are time-aligned and
+    fused into a per-frame movement state that a rule-based decision engine turns
+    into rep counts and corrective flags (<code>shallow_rom</code>, <code>swinging</code>,
+    <code>too_fast</code>, <code>too_slow</code>), shown
+    on screen in real time with a target end-to-end latency of &le;300&nbsp;ms. The platform's
+    differentiators are dual-sensor fusion (vision + wearable), edge inference (no
+    cloud dependency for coaching), a gravity-calibrated trunk-lean proxy driving the
+    muscle-activation visualization, and a planned voice coach designed to carry conversational memory across
+    sessions. The current implementation scope is the <strong>arms
+    (bicep-curl)</strong> workout only — squat coaching was designed for but
+    subsequently dropped in favor of validating one workout path thoroughly
+    (ADR-0015).</p>
+
+  <!-- ============ 3. INTRODUCTION ============ -->
+  <h2><span class="num">3.</span>Introduction / Problem Statement</h2>
+  <p>Free-weight training is largely unsupervised: most lifters get no real-time
+    feedback on form, and small technique errors (spinal rounding, uncontrolled
+    swing, grip instability) compound into injury risk or wasted training stimulus
+    over time. Human coaching solves this but doesn't scale, and generic wearables
+    (a wristband, a rep counter) don't observe the two things that actually reveal
+    bad form — body posture and grip/force at the point of contact.</p>
+  <p>AI-Gym-Trainer's premise is that <strong>coaching-grade form feedback needs more
+    than one sensing modality</strong>, delivered with low enough latency to be
+    corrective rather than retrospective, and running at the edge so the athlete
+    isn't waiting on a network round trip. Four differentiators anchor the design
+    (<code>DEVELOPMENT_PLAN.md</code> §2):</p>
+  <ol>
+    <li><strong>Smart gym glove</strong> — a 6-axis IMU (MPU6050) on a wrist-worn
+      unit, not a generic wristband — motion signal (rep tempo, swing, orientation)
+      from the same hand doing the work. Palm-pressure/grip sensing is planned but
+      not yet built (see §12).</li>
+    <li><strong>Edge inference</strong> — pose estimation, sensor fusion, and the
+      decision engine run locally (originally targeted at the Arduino UNO Q), so
+      coaching has no cloud round-trip in the loop.</li>
+    <li><strong>Posture/spine proxy beyond raw keypoints</strong> — a
+      shoulder–hip–vertical angle proxy, calibrated against gravity and corrected
+      for camera placement, standing in for true 3D spinal curvature that a single
+      mono camera cannot measure directly. Today this feeds the muscle-activation
+      visualization's isometric trunk/lumbar-load estimate
+      (<code>vision/muscle_gui</code>) — <code>ArmMetrics</code> carries no trunk
+      field, so it does not yet drive a decision-engine coaching cue.</li>
+    <li><strong>Multi-sensor fusion</strong> — vision and glove streams are
+      time-aligned onto one timeline rather than treated as independent signals, so
+      a cue can be corroborated by an independent sensor rather than asserted from
+      pose alone.</li>
+  </ol>
+  <div class="warn">
+    <strong>Scope note (current state, ADR-0015):</strong> the project originally
+    targeted squat coaching as its flagship demo. Every accuracy investment made
+    since (azimuth estimation, foreshortening recovery, the readiness gate) was
+    designed and validated against the <strong>arms (bicep-curl)</strong> workout
+    instead, and the squat path — its metrics, rep counter, cue engine, and
+    muscle-chart entries — was removed outright rather than left half-maintained.
+    This document describes the system <strong>as it exists today</strong>: an
+    arms-only technique coach. Squat is called out explicitly where it shaped a
+    design decision, and reintroducing lower-body coaching is scoped under Future
+    Work (§12).
+  </div>
+
+  <!-- ============ 4. SYSTEM ARCHITECTURE ============ -->
+  <h2><span class="num">4.</span>System Architecture</h2>
+
+  <h3>4.1 Overview</h3>
+  <p>Two overview diagrams cover the same system at different levels of detail:</p>
+  <ul>
+    <li><strong><code>presentation/ai_gym_trainer_flow_diagram.html</code></strong> —
+      pictorial walkthrough of the end-to-end flow, intended for a demo audience.</li>
+    <li><strong><code>docs/arduino_block_diagram.html</code></strong> — hub-and-spoke
+      block diagram, publication style, showing the glove, camera, compute host, and
+      phone as blocks around the runtime core.</li>
+  </ul>
+  <p>Both are titled <code>AI-Gym-Trainer</code> per this repo's diagram-title
+    convention.</p>
+  <div class="diagram-embed"><iframe src="ai_gym_trainer_flow_diagram.html"
+    title="AI-Gym-Trainer end-to-end flow diagram"></iframe></div>
+  <div class="diagram-embed"><iframe src="arduino_block_diagram.html"
+    title="AI-Gym-Trainer hub-and-spoke block diagram" style="height:640px;"></iframe></div>
+
+  <h3>4.2 Hardware interfacing</h3>
+  <p><strong><code>docs/hardware_interfacing_diagram.html</code></strong> (paired with
+    <code>hardware/README.md</code>) covers how the glove's sensors, MCU, and battery
+    interconnect, and how the camera attaches to the compute host. See §5 for the
+    details it depicts.</p>
+  <div class="warn">
+    <strong>Note (resolved 2026-08-23):</strong> this file's <code>&lt;title&gt;</code>/<code>&lt;h1&gt;</code>
+    previously read "GymMind AI — Hardware Interfacing Flow" instead of
+    <code>AI-Gym-Trainer</code>; it now follows the same convention as the
+    other four diagram HTML files in the repo.
+  </div>
+  <div class="diagram-embed"><iframe src="hardware_interfacing_diagram.html"
+    title="AI-Gym-Trainer hardware interfacing diagram" style="height:640px;background:#0f1420;"></iframe></div>
+
+  <h3>4.3 Data / software flow</h3>
+  <p><strong><code>docs/data_io_flow_diagram.html</code></strong> traces data from
+    sensor to cue:</p>
+  <pre><code>UVC webcam / RPi5 CSI (OV5647) ──┐
+                                  ├─&gt; pose (BlazePose, mono 2D) ─&gt; metrics ─&gt; Kalman filter ─┐
+Glove BLE (real/virtual/fake) ───┘                                                            ├─&gt; fusion ─&gt; decision engine ─&gt; cue ─&gt; on-screen display
+                                                                                                ┘</code></pre>
+  <p>This is the same pipeline detailed module-by-module in §7.</p>
+  <div class="diagram-embed"><iframe src="data_io_flow_diagram.html"
+    title="AI-Gym-Trainer data / software flow diagram" style="height:640px;"></iframe></div>
+
+  <!-- ============ 5. HARDWARE DESIGN ============ -->
+  <h2><span class="num">5.</span>Hardware Design</h2>
+
+  <h3>5.1 Glove (WS-1, <code>hardware/</code>)</h3>
+  <p>Budget build: a single 6-axis IMU on an
+    ESP32-C3-MINI-1 — no pressure sensor, no per-finger array, no haptic motor
+    (<code>hardware/README.md</code>).</p>
+  <table>
+    <tr><th>Sensor / part</th><th>Component</th><th>Location</th><th>Rationale</th></tr>
+    <tr>
+      <td>6-axis IMU</td>
+      <td>MPU6050 (GY-521 breakout)</td>
+      <td>Back of hand, over the metacarpals</td>
+      <td>Rigid mount minimizes soft-tissue wobble; carries motion/rep/tempo — the
+        primary glove signal. 100&nbsp;Hz over I2C. No magnetometer (gyms are
+        magnetically noisy; coaching needs relative motion, not heading).</td>
+    </tr>
+    <tr>
+      <td>MCU + BLE + battery</td>
+      <td>ESP32-C3-MINI-1 + LiPo (150–300&nbsp;mAh) + TP4056 USB-C charge module</td>
+      <td>Wrist cuff</td>
+      <td>Heaviest parts at the wrist minimize interference with hand motion; samples
+        the IMU (I2C) and packs the timestamped BLE packet.</td>
+    </tr>
+  </table>
+  <p><strong>Wiring</strong> (<code>hardware/glove_schematic.svg</code>): MPU6050 on
+    I2C (GPIO4/5, address <code>0x68</code>, AD0 low); LiPo +
+    TP4056 for charge.</p>
+  <p>Two gloves are mirrored (<code>glove_id</code>: 0 = left, 1 = right); each
+    requires its own flashed binary (see §6).</p>
+
+  <h3>5.2 Camera / compute host</h3>
+  <ul>
+    <li><strong>Capture backend in use:</strong> a plain UVC (USB Video Class)
+      webcam (Hy-Usb2.0*MIC) over USB, pinned to MJPEG negotiation. An ESP32-P4 +
+      OV5647 bridge (<code>firmware/esp32p4/</code>) is interface-compatible on
+      the same UVC path, so swapping cameras is a zero-code-change operation
+      (ADR-0011).</li>
+    <li><strong>CSI backend (also in the codebase, not the current setup):</strong>
+      <code>picamera2</code>/<code>libcamera</code> support for a Raspberry Pi 5 +
+      OV5647 module over CSI-2 (ADR-0012) exists as an alternate capture path,
+      selected with <code>--source csi</code>.</li>
+    <li><strong>Placement:</strong> a single mono camera; azimuth (rotation relative
+      to the athlete) matters far more than height (ADR-0014) — see §9.</li>
+  </ul>
+
+  <!-- ============ 6. FIRMWARE ============ -->
+  <h2><span class="num">6.</span>Firmware (<code>firmware/glove/</code>, WS-2)</h2>
+  <p>Runs on the ESP32-C3-MINI-1 (RISC-V, BLE 5.0), using the Arduino-ESP32 core
+    (<code>Wire</code> for I2C, <code>analogRead</code> for ADC — no RTOS needed for
+    this sampling loop).</p>
+  <p><strong>Sampling loop:</strong> MPU6050 accel + gyro over I2C at a target
+    100&nbsp;Hz, packed into a
+    binary BLE notification with a monotonic timestamp for fusion time-sync
+    (ADR-0002).</p>
+  <p><strong>BLE GATT:</strong> advertises as <code>GymMind-Glove-&lt;GLOVE_ID&gt;</code>
+    (e.g. <code>GymMind-Glove-0</code> / <code>GymMind-Glove-1</code>), exposing a
+    custom GATT service with a notify-only sensor-stream characteristic. The
+    advertised name is a <em>pre-connection hint only</em> —
+    <code>runtime/sensor_manager</code>'s <code>GloveRegistry</code> pins each
+    physical glove to a role by its stable BLE MAC address, persists that mapping,
+    and cross-checks it against the in-packet <code>glove_id</code> byte on every
+    connection, raising <code>GloveRoleConflict</code> rather than silently swapping
+    which hand gets coached.</p>
+  <p><strong>Wire format</strong> — <code>GlovePacket</code>, defined in
+    <code>firmware/glove/src/glove_packet.h</code> and enforced at compile time
+    (<code>static_assert(sizeof(GlovePacket) == 18, ...)</code>):</p>
+  <pre><code>struct GlovePacket {
+  uint32_t timestamp_us;  // glove monotonic clock (micros() since boot)
+  int16_t  accel[3];      // MPU6050 raw LSB, &plusmn;2g range
+  int16_t  gyro[3];       // MPU6050 raw LSB, &plusmn;250 dps range
+  uint8_t  glove_id;      // 0 = left, 1 = right
+  uint8_t  seq;           // rolling sequence number, wraps at 256
+};                        // 18 bytes, packed</code></pre>
+  <p><code>seq</code> supports drop detection on the receive side;
+    <code>timestamp_us</code> is the input to the one-way min-filter clock-offset
+    estimate <code>runtime/sensor_manager</code> uses to map glove samples onto the
+    host clock (a lighter-weight stand-in for the full ADR-0002 handshake, since the
+    firmware characteristic is notify-only with no write-back).</p>
+  <p>Deferred to Phase 2+: palm-pressure sensing (single-taxel FSR406, see §12), OTA
+    updates, custom PCB, power optimization.</p>
+
+  <!-- ============ 7. SOFTWARE PIPELINE ============ -->
+  <h2><span class="num">7.</span>Software Pipeline (<code>vision/</code>, <code>runtime/</code>)</h2>
+  <pre><code>UVC webcam/bridge ──USB──&gt; uvcvideo, /dev/video*  ─┐
+OV5647 (RPi5)     ──CSI──&gt; picamera2/libcamera     ─┴─&gt; grab frame
+        │
+        ▼
+  downscale to pose input size (full-res kept for display)
+        │
+        ▼
+  MediaPipe BlazePose x1 (mono 2D, upper-body only — ADR-0015)  ──&gt; 2D normalized landmarks
+        │
+        ▼
+  metrics: image-plane joint angles, sagittal_flexion (torso-frame
+           decomposition — ADR-0014)
+        │
+        ▼
+  2-state Kalman filter per angle channel (angle, angular velocity) — ADR-0013
+        │
+        ├──&gt; runtime/decision_engine  (arm_form_rules, arm_rep_counter, hold_coach, set_coach)
+        ├──&gt; runtime/fusion           (timestamped, + real/virtual/fake glove data)
+        └──&gt; vision/gui | vision/muscle_gui (gravity-corrected trunk lean computed
+             here, for the isometric muscle-activation view only)</code></pre>
+
+  <p><strong>Pose model:</strong> MediaPipe BlazePose, one inference per frame,
+    mapping 15 of its 33 landmarks — nose, shoulders, elbows, wrists, hand triplets,
+    and hips (kept as a torso anchor). Knees, ankles, heels, and foot landmarks are
+    never mapped by any backend — there is no lower-body path (ADR-0015).</p>
+
+  <p><strong>Metrics and correction:</strong> because a single 2D projection
+    degenerates when a joint's plane of motion doesn't face the camera, the pipeline
+    layers three corrections rather than switching to 3D (which was tried and
+    reverted — ADR-0013, see §9):</p>
+  <ul>
+    <li>a gravity reference calibrated from a 1-second standing pose, fixing
+      "vertical" to true vertical instead of image-up;</li>
+    <li>automatic azimuth estimation (<code>vision/view_angle.py</code>) with an
+      on-screen <code>VIEW</code> chip telling the athlete how far to turn;</li>
+    <li>foreshortening recovery (<code>vision/foreshorten.py</code>) reconstructing
+      joint angles in 2.5D from calibrated limb lengths, blended in only as much as
+      the view needs.</li>
+  </ul>
+
+  <p><strong>Filtering:</strong> a 2-state Kalman filter (angle, angular velocity)
+    per channel (<code>runtime/fusion/angle_filter.py</code>) smooths landmark
+    jitter, de-biases ROM, and coasts up to 300&nbsp;ms through pose dropouts.
+    <code>--no-smoothing</code> disables it for comparison.</p>
+
+  <p><strong>Fusion / glove sources:</strong>
+    <code>--gloves {real,virtual,fake,off}</code> selects the IMU source, all
+    interface-compatible so downstream code never branches on it. <code>real</code>
+    is BLE data from the physical gloves and is the only source that can
+    independently corroborate a rep; <code>virtual</code> derives synthetic IMU
+    samples from the camera-measured forearm orientation (through the real 20-byte
+    <code>GlovePacket</code> codec) for hardware-free testing, and is explicitly
+    marked non-independent (<code>SIM</code> in the UI, <code>imu_source</code> in
+    history) so it can never be miscounted as sensor confirmation.</p>
+
+  <p><strong>Decision engine</strong> (<code>runtime/decision_engine/</code>):
+    rule-based, no trained model — <code>arm_form_rules.py</code> (form thresholds),
+    <code>arm_rep_counter.py</code> (rep detection), <code>hold_coach.py</code>
+    (isometric hold coaching), <code>set_coach.py</code> (PREP → WORKING →
+    DONE_SET set structure with a readiness-gated countdown). A
+    <code>readiness.py</code> verdict — calibrated, usable view, at least one arm
+    trackable — gates every stage: while it is false, no reps are counted and
+    nothing is logged, because a rep scored from impossible geometry corrupts
+    history in a way a missing rep does not (ADR-0014).</p>
+
+  <p><strong>Output:</strong> cue events — <code>shallow_rom</code>,
+    <code>swinging</code>, <code>too_fast</code>, <code>too_slow</code>
+    (<code>arm_form_rules.py</code>) — are rendered as on-screen
+    banners/overlays by the GUI (<code>vision/gui.py</code>,
+    <code>vision/muscle_gui.py</code>); the engine emits the flag list itself, not
+    scripted natural-language phrasing. Spoken/audio delivery is planned future
+    work — see §8.</p>
+
+  <!-- ============ 8. ANDROID APP ============ -->
+  <h2><span class="num">8.</span>Android Companion App (<code>android/</code>, WS-6/WS-7)</h2>
+  <p><strong>Current state: no app code committed yet (design stage — README/spec
+    only).</strong> Cues today are on-screen text only, shown by the desktop app
+    (<code>vision/coach_app.py</code> + <code>vision/gui.py</code> /
+    <code>vision/muscle_gui.py</code>) — no phone, no audio, no Bluetooth.</p>
+  <p><strong>Planned scope (future work, all phases beyond the current build):</strong></p>
+  <ul>
+    <li>Receive cue events from the compute host (link — BLE vs. Wi-Fi socket — still
+      an open question).</li>
+    <li>On-device text-to-speech cue playback routed to Bluetooth headphones, tuned
+      for low latency.</li>
+    <li>Live screen: current exercise, rep count, last cue.</li>
+    <li>Post-set summary: reps, good/flagged reps, key faults.</li>
+  </ul>
+  <p><strong>Stack (planned):</strong> Kotlin + Jetpack Compose; on-device TTS for
+    cues, ASR + a larger language model for open-ended conversation later.</p>
+  <p><strong>Deferred to Phase 2+ (ADR-0005):</strong> the conversational voice agent
+    ("What did I train yesterday?"), workout history, a planner, progress
+    dashboards, and cloud sync. The real-time cue path, once built, is meant to be
+    on-device and rule-generated by design — the latency-critical half of the voice
+    story and is <em>not</em> allowed to depend on an LLM; the conversational half is
+    a separate concern with its own on-device-vs-cloud placement decision.</p>
+
+  <!-- ============ 9. DESIGN DECISIONS ============ -->
+  <h2><span class="num">9.</span>Design Decisions / Trade-offs</h2>
+  <p>The project's ADRs (<code>docs/adr/</code>) record the hard-to-reverse calls.
+    The throughline is a series of scope cuts made under a hard deadline, each one
+    trading fidelity or breadth for something that ships and is honestly framed:</p>
+  <table>
+    <tr><th>ADR</th><th>Decision</th><th>Why</th></tr>
+    <tr>
+      <td><strong>0001</strong></td>
+      <td>Camera + pose + fusion run on the Arduino UNO Q</td>
+      <td>Strongest "edge, no cloud" story; single fusion timeline on one device</td>
+    </tr>
+    <tr>
+      <td><strong>0009</strong></td>
+      <td>Single USB (UVC) webcam, mono 2D pose — no CSI</td>
+      <td>The CSI carrier board (ASX00083) needed for any CSI/stereo camera was out
+        of stock; USB bypasses that blocker entirely with zero procurement risk</td>
+    </tr>
+    <tr>
+      <td><strong>0011</strong></td>
+      <td>UVC pinned as the camera <em>interface contract</em> (MJPEG 640×480),
+        source swappable</td>
+      <td>A plain webcam and a custom ESP32-P4/OV5647 bridge present identically to
+        Linux, so either can be swapped in with no code change — de-risks the demo
+        against either one failing</td>
+    </tr>
+    <tr>
+      <td><strong>0012</strong></td>
+      <td>Compute host swapped <strong>Arduino UNO Q → Raspberry Pi 5</strong>; CSI
+        added as a second capture backend</td>
+      <td>The UNO Q board was on order and unavailable before the deadline; the
+        RPi5 + OV5647 was on hand. <code>sensor_manager</code>'s BLE central had no
+        UNO-Q-specific code, so the swap cost nothing there — only the camera
+        capture layer needed a CSI wrapper alongside the existing UVC path</td>
+    </tr>
+    <tr>
+      <td><strong>0013</strong></td>
+      <td>Adopted: Kalman filtering + gravity-referenced "vertical". <strong>Reverted:</strong>
+        switching joint-angle computation to MediaPipe's metric 3D landmarks</td>
+      <td>3D landmarks are strictly more accurate geometry, but every
+        decision-engine threshold was calibrated against the 2D projection;
+        changing the basis reclassified correct reps as faults (a 16.9°-baseline
+        "resting arm" angle would trip a 25° swing threshold at just 20° of real
+        drift under 3D). Adopting 3D properly requires re-deriving the metric and
+        every threshold from real angles first — not a flag flip</td>
+    </tr>
+    <tr>
+      <td><strong>0014</strong></td>
+      <td>Camera azimuth (not height) is what determines accuracy; recovered via one
+        calibration pose + foreshortening correction</td>
+      <td>Measured error on a true 70° curl showed a front-facing camera at any
+        height loses ~70°, while a side-on camera loses ~2° regardless of height —
+        the original "stand side-on" guidance was unachievable in practice and
+        silently accepted bad geometry when ignored. Fixed with automatic azimuth
+        estimation, a hard readiness gate, and 2.5D angle recovery, bringing
+        worst-case error from ~47° to &le;9° from any viewpoint</td>
+    </tr>
+    <tr>
+      <td><strong>0015</strong></td>
+      <td>Dropped squat coaching; <strong>arms (bicep-curl) only</strong></td>
+      <td>The squat path was never more than half-maintained (its own metrics, rep
+        counter, cue engine, muscle-chart entries) and none of the accuracy work in
+        ADR-0014 was validated against it. Consolidating to one workout meant one
+        accuracy effort instead of two, at half the maintenance surface</td>
+    </tr>
+  </table>
+  <p>Two decisions remain open/deferred: <strong>ADR-0002</strong> (multi-sensor
+    time-sync handshake — currently a simpler one-way min-filter offset estimate,
+    not the full proposed scheme) and <strong>ADR-0004</strong> (the &le;300&nbsp;ms
+    end-to-end latency budget — proposed and sub-budgeted, not yet confirmed against
+    real bench measurements; see §10).</p>
+
+  <!-- ============ 10. RESULTS / DEMO ============ -->
+  <h2><span class="num">10.</span>Results / Demo</h2>
+
+  <h3>10.1 Squat → arms pivot, and what "results" means today</h3>
+  <p>The outline this document originally followed described a squat-coaching demo
+    walkthrough. That workout no longer exists in the codebase (ADR-0015, §9); the
+    walkthrough below reflects the <strong>arms/bicep-curl</strong> workout that
+    shipped instead.</p>
+
+  <h3>10.2 Session walkthrough</h3>
+  <pre><code>python -m vision.coach_app --workout arms --gui muscles --gloves real --camera-height below</code></pre>
+  <ol>
+    <li><strong>Setup calibration</strong> — athlete stands upright, facing the
+      camera, arms hanging, holds for ~1&nbsp;s. This single pose captures the
+      gravity vector, the square-on shoulder width (azimuth zero point), and every
+      limb length (foreshortening reference). The app refuses to calibrate from a
+      side-on or arms-raised pose.</li>
+    <li><strong>Placement feedback</strong> — a <code>VIEW</code> chip and on-screen
+      banner report azimuth quality (GOOD/MARGINAL/POOR) and tell the athlete how far
+      to turn if needed; any azimuth is now usable (not just side-on) thanks to the
+      ADR-0014 correction.</li>
+    <li><strong>Prep window</strong> — a 10-second, athlete-driven "IN POSITION" →
+      "STARTING SET n" sequence, which freezes rather than expiring while the
+      readiness gate is false.</li>
+    <li><strong>Working set</strong> — reps are counted only for arms the readiness
+      gate certifies as trackable; rule-based cues fire on vision-derived rep
+      thresholds (ROM, swing angle, tempo — <code>arm_form_rules.py</code>); glove
+      data is fused for timeline/corroboration, not as a form-rule input.</li>
+    <li><strong>Post-set summary</strong> — drawn from the same session state shown
+      live: duration, sets, total and per-side reps, good-form percentage,
+      average/best ROM per side, and form flags ranked by frequency.</li>
+  </ol>
+  <p>Session controls: <code>r</code> restart set, <code>space</code>/<code>s</code>
+    stop/resume, <code>e</code> finish (terminal), <code>c</code> recalibrate,
+    <code>f</code> fullscreen, <code>q</code> quit.</p>
+
+  <h3>10.3 Latency</h3>
+  <p>ADR-0004 proposes an end-to-end (event → cue-displayed) budget of
+    <strong>&le;300&nbsp;ms</strong> for the current text-cue pipeline, split into
+    sub-budgets: capture &le;40&nbsp;ms, pose + metrics &le;80&nbsp;ms, glove BLE
+    &le;60&nbsp;ms, fusion + decision &le;20&nbsp;ms, on-screen render
+    &le;100&nbsp;ms.</p>
+  <div class="warn">
+    <strong>These are design targets, not measured results.</strong>
+    <code>tools/latency_bench/bench_pose.py</code> exists to benchmark the pose
+    sub-budget (SP-1) but no results table has been recorded back into an ADR yet.
+    Reporting real numbers here would overstate what's been validated; treat §10.3
+    as an open item, not a result. A future phone/TTS/Bluetooth leg (cue → phone →
+    TTS-start over Bluetooth) will need its own sub-budget once voice delivery is
+    built (see §12) — not measured or scoped yet.
+  </div>
+
+  <h3>10.4 Screenshots</h3>
+  <p>Not captured as part of this document. To produce them, run the command above
+    (or <code>--gui panel</code> for the data-panel view instead of the muscle map)
+    and screenshot the live window and the finish-triggered summary overlay.</p>
+
+  <!-- ============ 11. CHALLENGES ============ -->
+  <h2><span class="num">11.</span>Challenges &amp; Learnings</h2>
+  <ul>
+    <li><strong>Hardware unavailability drove a compute-host swap mid-build.</strong>
+      The Arduino UNO Q was the architecturally-committed host (ADR-0001) but never
+      arrived before the deadline; the Raspberry Pi 5 + OV5647 swap (ADR-0012)
+      worked cleanly only because the BLE glove-ingest code had never actually
+      depended on UNO-Q-specific behavior — the coupling had been conceptual
+      (docstrings), not real.</li>
+    <li><strong>A missing CSI carrier board reshaped the camera story twice.</strong>
+      The ASX00083 carrier's unavailability first forced mono USB webcam over stereo
+      CSI (ADR-0009), then the UVC-as-contract decision (ADR-0011) that made the
+      camera itself a swappable detail rather than a fixed dependency.</li>
+    <li><strong>2D pose geometry silently produced impossible numbers before anyone
+      measured it.</strong> Session logs showed elbow minima near 0° and
+      shoulder-swing values above 150° across most recorded sessions — geometrically
+      impossible for a real curl — because a front-ish camera azimuth degenerates
+      the projection and nothing was checking whether the numbers made sense before
+      scoring a rep on them. ADR-0014's readiness gate and azimuth correction exist
+      directly because of this.</li>
+    <li><strong>A trained-vs-honest trade-off on 3D pose.</strong> Metric 3D
+      landmarks were free (already in MediaPipe's output) and strictly more
+      accurate, but adopting them broke every calibrated threshold in the decision
+      engine — a reminder that "more accurate geometry" and "correct system
+      behavior" aren't the same claim when downstream logic was tuned against the
+      old geometry's biases.</li>
+    <li><strong>A process gap let a syntax error ship undetected.</strong>
+      <code>vision/coach_app.py</code>, the actual app entry point, had zero test
+      coverage because nothing else imported it, letting a broken build pass a
+      282-test suite. It was only caught by running the app.
+      <code>tests/test_imports.py</code> now imports every module and asserts the
+      CLI parses.</li>
+    <li><strong>Scope discipline: cutting squat rather than half-maintaining two
+      workouts.</strong> Consolidating to arms-only (ADR-0015) was itself a
+      learning — splitting accuracy investment across two workouts had left one of
+      them permanently behind the other.</li>
+  </ul>
+
+  <!-- ============ 12. FUTURE WORK ============ -->
+  <h2><span class="num">12.</span>Future Work</h2>
+  <p>Pulled from <code>DEVELOPMENT_PLAN.md</code> §5 (Phases 2–4), read against the
+    current arms-only, RPi5-hosted state:</p>
+
+  <h3>Phase 2 — Multi-exercise + hardened gloves (~3–4 months)</h3>
+  <ul>
+    <li>Voice/audio cue delivery: on-device TTS for real-time cues, routed to
+      Bluetooth headphones via the Android app (WS-7). The current build ships
+      text-only, on-screen cues (see §8).</li>
+    <li>Reintroduce lower-body/multi-exercise coaching (deadlift, bench press,
+      overhead press, and — per ADR-0015's own consequence — squat), each requiring
+      the azimuth/foreshortening/readiness accuracy work to be redone for a new
+      joint set, not just re-adding old metrics.</li>
+    <li>Exercise-recognition classifier (auto-detect which lift is being performed).</li>
+    <li>Palm-pressure sensing: add a single-taxel FSR406 to the IMU-only Phase 0/1
+      glove for grip-force/fatigue signal (not present in the current build; see
+      §5.1, §6). Glove v2: once added, harden it into a manufacturable form factor,
+      multi-taxel pressure matrix, longer battery life, OTA firmware.</li>
+    <li>Fatigue prediction from rep velocity, grip-pressure drift, and quality
+      degradation.</li>
+    <li>Android: workout history, planner, progress dashboards, exercise tutorials.</li>
+    <li>Trained posture-error classifier (Tier 2, ADR-0010) — Random Forest/GBM on
+      pose+IMU features, graduating to LSTM/1D-CNN, layered on top of (not
+      replacing) the Tier-1 rule-based safety fallback.</li>
+  </ul>
+
+  <h3>Phase 3 — Extended sensing + cloud (~4–6 months)</h3>
+  <ul>
+    <li>Optional pluggable sensors (EMG, smart barbell, foot-pressure insoles).</li>
+    <li>Cloud sync: accounts, cross-device history, model-update delivery, opt-in
+      telemetry.</li>
+    <li>Injury-risk model maturation with longitudinal data.</li>
+  </ul>
+
+  <h3>Phase 4 — Human Movement Foundation Model (parallel research track)</h3>
+  <ul>
+    <li>Aggregate multimodal movement data into a foundation model for coaching
+      across fitness, rehab, and sports contexts, feeding improved models back into
+      Phases 2–3.</li>
+  </ul>
+
+  <p><strong>Also open, independent of phase:</strong> the full ADR-0002 time-sync
+    handshake (current implementation is a lighter one-way estimate), and closing
+    out ADR-0004's latency budget with actual bench measurements rather than
+    proposed targets.</p>
+
+  <!-- ============ 13. CONCLUSION ============ -->
+  <h2><span class="num">13.</span>Conclusion</h2>
+  <p>AI-Gym-Trainer demonstrates that coaching-grade technique feedback can be built
+    from commodity, edge-hosted hardware — a mono camera and a BLE glove — without a
+    cloud round-trip, by leaning on rule-based reasoning where trained models would
+    need data the project doesn't yet have. The build's real story is a sequence of
+    disciplined, well-documented scope cuts under a hard deadline: camera hardware
+    that couldn't ship (CSI stereo) was replaced by hardware that could (mono
+    USB/UVC), a compute host that didn't arrive (UNO Q) was swapped for one that did
+    (Raspberry Pi 5), a promising but threshold-breaking accuracy upgrade (metric 3D
+    pose) was reverted rather than shipped half-validated, and a second workout
+    (squat) that was diluting accuracy effort was cut in favor of doing one workout
+    (arms) correctly. What remains is an arms-only technique coach with a validated,
+    if narrow, accuracy story — and a clearly scoped path back to breadth
+    (multi-exercise, trained models, a conversational companion) once that
+    foundation is trusted.</p>
+
+  <!-- ============ 14. REFERENCES / APPENDIX ============ -->
+  <h2><span class="num">14.</span>References / Appendix</h2>
+
+  <h3>14.1 ADR index</h3>
+  <table>
+    <tr><th>ADR</th><th>Title</th><th>Status</th></tr>
+    <tr><td>0001</td><td>Compute topology: camera + pose + fusion on UNO Q</td><td>Accepted (host since amended by 0012)</td></tr>
+    <tr><td>0002</td><td>Multi-sensor time synchronization</td><td>Proposed</td></tr>
+    <tr><td>0003</td><td>Edge model runtime format</td><td>Accepted (TFLite)</td></tr>
+    <tr><td>0004</td><td>End-to-end coaching latency budget</td><td>Proposed</td></tr>
+    <tr><td>0005</td><td>Voice agent: on-device vs cloud</td><td>Deferred</td></tr>
+    <tr><td>0006</td><td>Dual OV5640: two-viewpoint (side + front)</td><td>Superseded by 0008</td></tr>
+    <tr><td>0007</td><td>Pose model: MoveNet Lightning (INT8 TFLite)</td><td>Accepted</td></tr>
+    <tr><td>0008</td><td>Stereo camera module (single CSI)</td><td>Superseded by 0009</td></tr>
+    <tr><td>0009</td><td>Single USB webcam, mono 2D (no CSI/carrier)</td><td>Accepted (side-view requirement relaxed by 0014)</td></tr>
+    <tr><td>0010</td><td>Posture errors: angle-rules now, ML classifier later</td><td>Accepted</td></tr>
+    <tr><td>0011</td><td>UVC as camera interface contract; source swappable</td><td>Accepted</td></tr>
+    <tr><td>0012</td><td>Compute host swap to Raspberry Pi 5; CSI capture path</td><td>Accepted</td></tr>
+    <tr><td>0013</td><td>Filtering + gravity reference adopted; metric 3D reverted</td><td>Accepted</td></tr>
+    <tr><td>0014</td><td>Camera placement: azimuth over height; foreshortening recovery</td><td>Accepted</td></tr>
+    <tr><td>0015</td><td>Drop squat; upper body (arms) only</td><td>Accepted</td></tr>
+  </table>
+  <p><em>Full text: <code>docs/adr/&lt;number&gt;-&lt;slug&gt;.md</code></em></p>
+
+  <h3>14.2 Repository layout</h3>
+  <table>
+    <tr><th>Path</th><th>Workstream</th><th>Contents</th></tr>
+    <tr><td><code>docs/</code></td><td>—</td><td>Plan, ADRs, latency budget, this document</td></tr>
+    <tr><td><code>hardware/</code></td><td>WS-1</td><td>Glove schematics, sensor layout</td></tr>
+    <tr><td><code>firmware/glove/</code></td><td>WS-2</td><td>Glove firmware: sampling, BLE GATT</td></tr>
+    <tr><td><code>firmware/esp32p4/</code></td><td>WS-2/3</td><td>ESP32-P4 UVC camera bridge firmware (primary + backup)</td></tr>
+    <tr><td><code>vision/</code></td><td>WS-3</td><td>Capture, pose, metrics, decision-engine UI</td></tr>
+    <tr><td><code>runtime/</code></td><td>WS-4</td><td>Sensor manager, fusion, decision engine</td></tr>
+    <tr><td><code>ml/</code></td><td>WS-5</td><td>Datasets, training, model export (Tier 2, not yet on critical path)</td></tr>
+    <tr><td><code>android/</code></td><td>WS-6/7</td><td>Companion app + voice coaching (design stage)</td></tr>
+    <tr><td><code>tools/</code></td><td>WS-9</td><td>Capture rig, time-sync harness, latency bench</td></tr>
+    <tr><td><code>data/</code></td><td>—</td><td>Synchronized capture bundles (gitignored)</td></tr>
+  </table>
+
+  <h3>14.3 Glove bill of materials</h3>
+  <table>
+    <tr><th>Part</th><th>Role</th><th>Interface</th></tr>
+    <tr><td>ESP32-C3-MINI-1</td><td>MCU + BLE 5.0</td><td>—</td></tr>
+    <tr><td>MPU6050 (GY-521 breakout)</td><td>6-axis IMU</td><td>I2C, GPIO4/5, addr <code>0x68</code></td></tr>
+    <tr><td>LiPo battery, 150–300&nbsp;mAh</td><td>Power</td><td>—</td></tr>
+    <tr><td>TP4056</td><td>USB-C charge module</td><td>—</td></tr>
+  </table>
+
+  <h3>14.4 Diagrams</h3>
+  <table>
+    <tr><th>File</th><th>Purpose</th><th>Title convention</th></tr>
+    <tr>
+      <td><code>presentation/ai_gym_trainer_flow_diagram.html</code></td>
+      <td>Pictorial end-to-end flow</td>
+      <td><span class="check">&#10003;</span> <code>AI-Gym-Trainer</code></td>
+    </tr>
+    <tr>
+      <td><code>docs/arduino_block_diagram.html</code></td>
+      <td>Hub-and-spoke architecture, publication style</td>
+      <td><span class="check">&#10003;</span> <code>AI-Gym-Trainer</code></td>
+    </tr>
+    <tr>
+      <td><code>docs/ai_gym_trainer_flow_diagram.html</code></td>
+      <td>Flow diagram (docs copy)</td>
+      <td><span class="check">&#10003;</span> <code>AI-Gym-Trainer</code></td>
+    </tr>
+    <tr>
+      <td><code>docs/data_io_flow_diagram.html</code></td>
+      <td>Data/software flow</td>
+      <td><span class="check">&#10003;</span> <code>AI-Gym-Trainer</code></td>
+    </tr>
+    <tr>
+      <td><code>docs/hardware_interfacing_diagram.html</code></td>
+      <td>Sensor/MCU/camera interconnect</td>
+      <td><span class="check">&#10003;</span> <code>AI-Gym-Trainer</code></td>
+    </tr>
+  </table>
+
+  <footer>AI-Gym-Trainer &middot; Technical Documentation &middot; 2026-08-23</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI-Gym-Trainer</title>
+<style>
+  :root{
+    --ink:#1f2430;
+    --muted:#6b7280;
+    --frame:#d7dbe3;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    background:#ffffff;
+    margin:0;
+    font-family:Arial,Helvetica,"Segoe UI",sans-serif;
+    color:var(--ink);
+  }
+  .page{
+    max-width:1380px;
+    margin:0 auto;
+    padding:36px 24px 40px;
+  }
+  h1{
+    text-align:center;
+    font-size:32px;
+    margin:0 0 8px;
+    font-weight:700;
+  }
+  .sub{
+    text-align:center;
+    color:var(--muted);
+    font-size:19px;
+    margin:0 0 24px;
+  }
+  .frame{
+    border:1px solid var(--frame);
+    border-radius:6px;
+    padding:18px 10px 10px;
+    background:#ffffff;
+    overflow-x:auto;
+  }
+  svg{
+    display:block;
+    min-width:1700px;
+  }
+  .caption{
+    font-size:17px;
+    color:var(--muted);
+    text-align:center;
+    margin:18px 4px 0;
+    line-height:1.65;
+  }
+  .legend{
+    display:flex;
+    justify-content:center;
+    gap:28px;
+    flex-wrap:wrap;
+    margin:22px 0 0;
+    font-size:17px;
+    color:var(--ink);
+  }
+  .legend .item{display:flex;align-items:center;gap:8px;}
+  .swatch{width:18px;height:18px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.25);}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>AI-Gym-Trainer</h1>
+  <p class="sub">Camera + smart glove &#8594; Arduino (AI-Gym-Trainer) &#8594; posture guidance &amp; summary</p>
+
+  <div class="frame">
+    <svg id="diagram" viewBox="0 0 1700 900" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#3a3f4b"/>
+        </marker>
+      </defs>
+
+      <!-- ===== human figure (workout pose) ===== -->
+      <g stroke="#4b5160" stroke-width="4" fill="none" stroke-linecap="round">
+        <circle cx="300" cy="265" r="24" fill="#f2ecfb" stroke="#4b5160" stroke-width="3"/>
+        <line x1="300" y1="289" x2="318" y2="405"/>              <!-- torso -->
+        <line x1="300" y1="300" x2="255" y2="330"/>               <!-- L upper arm -->
+        <line x1="255" y1="330" x2="222" y2="342"/>               <!-- L forearm -->
+        <line x1="300" y1="300" x2="345" y2="330"/>               <!-- R upper arm -->
+        <line x1="345" y1="330" x2="378" y2="342"/>               <!-- R forearm -->
+        <line x1="318" y1="405" x2="270" y2="478"/>               <!-- L thigh -->
+        <line x1="270" y1="478" x2="250" y2="560"/>               <!-- L shin -->
+        <line x1="318" y1="405" x2="368" y2="478"/>               <!-- R thigh -->
+        <line x1="368" y1="478" x2="390" y2="560"/>               <!-- R shin -->
+      </g>
+      <line x1="225" y1="565" x2="415" y2="565" stroke="#c9cede" stroke-width="4"/>
+      <circle cx="222" cy="342" r="9" fill="#8b5fbf" stroke="#4b5160" stroke-width="1.5"/>
+      <circle cx="378" cy="342" r="9" fill="#8b5fbf" stroke="#4b5160" stroke-width="1.5"/>
+      <text x="300" y="222" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2430">User performing workout</text>
+
+      <!-- camera field-of-view (dashed, not a data arrow) -->
+      <line x1="260" y1="200" x2="255" y2="248" stroke="#9aa3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <line x1="340" y1="200" x2="345" y2="248" stroke="#9aa3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+
+      <!-- glove worn-on-hand indicator (dotted, not a data arrow) -->
+      <line x1="378" y1="342" x2="300" y2="730" stroke="#9aa3b8" stroke-width="1.6" stroke-dasharray="2 5"/>
+      <rect x="325" y="518" width="170" height="28" fill="#ffffff" stroke="#d7dbe3" rx="5"/>
+      <text x="410" y="537" text-anchor="middle" font-size="15" fill="#6b7280">worn on hand</text>
+
+      <g id="lines"></g>
+      <g id="boxes"></g>
+      <g id="labels"></g>
+    </svg>
+
+    <div class="legend">
+      <span class="item"><i class="swatch" style="background:#eaf7ef;border-color:#35a06b"></i>Camera input</span>
+      <span class="item"><i class="swatch" style="background:#f2ecfb;border-color:#8b5fbf"></i>Glove input</span>
+      <span class="item"><i class="swatch" style="background:#eef4ff;border-color:#4a7fe0"></i>Arduino (AI-Gym-Trainer)</span>
+      <span class="item"><i class="swatch" style="background:#fff8e1;border-color:#d9a521"></i>Display output</span>
+    </div>
+
+    <p class="caption">
+      Fig — The camera watches the user's workout and streams video to the Arduino. The smart glove's
+      MPU6050 (motion / orientation / joint angle) is read by the ESP32-C3-MINI-1, which sends that data to
+      the Arduino over BLE. AI-Gym-Trainer, running on the Arduino, combines both to judge form and shows
+      live posture-correction cues plus a post-workout summary on the display.
+    </p>
+  </div>
+
+</div>
+
+<script>
+const nodes = {
+  camera:  { x:300, y:150, w:260, h:110, fill:"#eaf7ef", stroke:"#35a06b",
+    title:"Camera", lines:["captures workout video","(USB / CSI)"] },
+
+  glove:   { x:300, y:790, w:300, h:120, fill:"#f2ecfb", stroke:"#8b5fbf",
+    title:"Smart Glove", lines:["measures motion, orientation,","joint angle"] },
+
+  arduino: { x:900, y:460, w:340, h:220, fill:"#eef4ff", stroke:"#4a7fe0", bold:true,
+    title:"Arduino UNO Q", lines:["running AI-Gym-Trainer","processes video + glove data,","judges workout form"] },
+
+  display: { x:1490, y:460, w:340, h:250, fill:"#fff8e1", stroke:"#d9a521",
+    title:"Display", lines:["live posture / orientation","correction suggestions","+ post-workout summary"] },
+};
+
+const links = [
+  { from:"camera",  to:"arduino", label:"video frames" },
+  { from:"glove",   to:"arduino", label:"BLE: motion, angle" },
+  { from:"arduino", to:"display", label:"posture cues + summary" },
+];
+
+function edgePoint(cx, cy, w, h, tx, ty){
+  const dx = tx - cx, dy = ty - cy;
+  const hw = w/2, hh = h/2;
+  let scale = Infinity;
+  if (dx !== 0) scale = Math.min(scale, hw/Math.abs(dx));
+  if (dy !== 0) scale = Math.min(scale, hh/Math.abs(dy));
+  return [cx + dx*scale, cy + dy*scale];
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs){
+  const e = document.createElementNS(svgNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+const linesG = document.getElementById("lines");
+const boxesG = document.getElementById("boxes");
+const labelsG = document.getElementById("labels");
+
+links.forEach(link => {
+  const a = nodes[link.from], b = nodes[link.to];
+  const pA = edgePoint(a.x, a.y, a.w, a.h, b.x, b.y);
+  const pB = edgePoint(b.x, b.y, b.w, b.h, a.x, a.y);
+
+  const line = el("line", {
+    x1:pA[0], y1:pA[1], x2:pB[0], y2:pB[1],
+    stroke:"#3a3f4b", "stroke-width":2.2,
+    "marker-end":"url(#arrow)"
+  });
+  linesG.appendChild(line);
+
+  const mx = (pA[0]+pB[0])/2, my = (pA[1]+pB[1])/2;
+  const textW = link.label.length * 9.2 + 20;
+  labelsG.appendChild(el("rect", {
+    x:mx - textW/2, y:my - 16, width:textW, height:32,
+    fill:"#ffffff", stroke:"#d7dbe3", rx:5
+  }));
+  const t = el("text", {
+    x:mx, y:my + 6, "text-anchor":"middle",
+    "font-size":18, "font-family":"Arial,Helvetica,sans-serif",
+    fill:"#1f2430"
+  });
+  t.textContent = link.label;
+  labelsG.appendChild(t);
+});
+
+Object.values(nodes).forEach(n => {
+  boxesG.appendChild(el("rect", {
+    x:n.x - n.w/2, y:n.y - n.h/2, width:n.w, height:n.h,
+    rx:10, fill:n.fill, stroke:n.stroke, "stroke-width":1.8
+  }));
+
+  const title = el("text", {
+    x:n.x, y:n.y - n.h/2 + (n.bold ? 42 : 36),
+    "text-anchor":"middle",
+    "font-size": n.bold ? 25 : 22,
+    "font-weight":700,
+    "font-family":"Arial,Helvetica,sans-serif",
+    fill:"#1f2430"
+  });
+  title.textContent = n.title;
+  boxesG.appendChild(title);
+
+  n.lines.forEach((line, i) => {
+    const t = el("text", {
+      x:n.x, y:n.y - n.h/2 + (n.bold ? 78 : 64) + i*28,
+      "text-anchor":"middle",
+      "font-size": n.bold ? 19 : 18,
+      "font-family":"Arial,Helvetica,sans-serif",
+      fill:"#4b5160"
+    });
+    t.textContent = line;
+    boxesG.appendChild(t);
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI-Gym-Trainer</title>
+<style>
+  :root{
+    --bg:#0f1420;
+    --panel:#161d2e;
+    --panel-2:#1c2438;
+    --border:#2a3450;
+    --text:#e8ecf6;
+    --muted:#93a0bf;
+    --accent:#5b8cff;
+    --ble:#5b8cff;
+    --i2c:#c084fc;
+    --adc:#f5a15a;
+    --usb:#4fd6b5;
+    --bt:#38bdf8;
+    --power:#f47b7b;
+    --host-border:#5b8cff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 20% -10%, #1b2740 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:32px 24px 60px;
+  }
+  h1{
+    text-align:center;
+    font-size:22px;
+    margin:0 0 4px;
+    letter-spacing:.2px;
+  }
+  .sub{
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    margin:0 0 28px;
+  }
+  .note{
+    max-width:900px;
+    margin:0 auto 32px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-left:3px solid var(--power);
+    border-radius:8px;
+    padding:10px 16px;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+  .note b{color:var(--text);}
+  .flow{
+    max-width:1180px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0;
+  }
+  .row{
+    display:flex;
+    gap:22px;
+    justify-content:center;
+    flex-wrap:wrap;
+    width:100%;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px 16px;
+    width:250px;
+    box-shadow:0 4px 18px rgba(0,0,0,.25);
+  }
+  .card h3{
+    margin:0 0 6px;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .card .tag{
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+    padding:2px 6px;
+    border-radius:5px;
+    background:rgba(91,140,255,.15);
+    color:var(--accent);
+  }
+  .card ul{
+    margin:6px 0 0;
+    padding-left:16px;
+    font-size:11.5px;
+    color:var(--muted);
+    line-height:1.55;
+  }
+  .card ul li{margin-bottom:2px;}
+  .pin{color:#cfd8f0;font-family:Consolas,monospace;font-size:11px;}
+  .glove-pair{display:flex;flex-direction:column;gap:12px;}
+  .arrow-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-width:140px;
+  }
+  .arrow{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    color:var(--muted);
+    font-size:11px;
+  }
+  .arrow .line{
+    width:2px;
+    height:34px;
+    background:linear-gradient(var(--muted), transparent);
+  }
+  .arrow .label{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:3px 10px;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.3px;
+    margin:4px 0;
+    white-space:nowrap;
+  }
+  .arrow .tri{
+    width:0;height:0;
+    border-left:6px solid transparent;
+    border-right:6px solid transparent;
+    border-top:8px solid var(--muted);
+  }
+  .ble-label{color:var(--ble);border-color:var(--ble)!important;}
+  .usb-label{color:var(--usb);border-color:var(--usb)!important;}
+  .bt-label{color:var(--bt);border-color:var(--bt)!important;}
+
+  .host{
+    margin:26px 0 10px;
+    width:100%;
+    max-width:900px;
+    background:var(--panel-2);
+    border:1.5px solid var(--host-border);
+    border-radius:16px;
+    padding:18px 22px 20px;
+    box-shadow:0 0 0 1px rgba(91,140,255,.08), 0 10px 30px rgba(0,0,0,.35);
+  }
+  .host-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .host-head h2{
+    margin:0;
+    font-size:16px;
+  }
+  .host-head span{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .modules{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .module{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:9px 11px;
+    font-size:11.5px;
+  }
+  .module b{
+    display:block;
+    font-size:12px;
+    margin-bottom:3px;
+    color:var(--text);
+  }
+  .module span{color:var(--muted);}
+  .module-flow{
+    text-align:center;
+    font-size:10px;
+    color:var(--muted);
+    margin-top:12px;
+    letter-spacing:.2px;
+  }
+  .legend{
+    max-width:900px;
+    margin:34px auto 0;
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    justify-content:center;
+    font-size:11.5px;
+    color:var(--muted);
+  }
+  .legend span{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .section-label{
+    text-align:center;
+    font-size:11px;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 14px;
+  }
+</style>
+</head>
+<body>
+
+<h1>AI-Gym-Trainer</h1>
+<p class="sub">Hardware Interfacing Flow — smart glove(s) · camera · compute host · output devices</p>
+
+<div class="note">
+  <b>Compute host note:</b> the project originally targeted the <b>Arduino UNO Q</b> as the
+  edge compute host (ADR‑0001). That board hadn't arrived before the deadline, so the host was
+  swapped to a <b>Raspberry&nbsp;Pi&nbsp;5</b> (ADR‑0012) — no other wiring changed, since the
+  gloves talk BLE and the camera talks USB/CSI to whichever Linux SBC is running the pipeline.
+</div>
+
+<div class="flow">
+
+  <p class="section-label">Sensors / Inputs</p>
+  <div class="row">
+
+    <!-- GLOVES -->
+    <div class="glove-pair">
+      <div class="card">
+        <h3>🧤 Smart Glove — Left <span class="tag">glove_id 0</span></h3>
+        <ul>
+          <li><b>MCU:</b> ESP32‑C3‑MINI‑1 (RISC‑V, BLE 5.0)</li>
+          <li><b>IMU:</b> MPU6050, I2C addr <span class="pin">0x68</span><br>SDA <span class="pin">GPIO4</span> · SCL <span class="pin">GPIO5</span> · 400 kHz, 100 Hz sample</li>
+          <li><b>Pressure:</b> FSR406 (palm‑center) → native ADC1 <span class="pin">GPIO3</span>, divider 3V3→FSR→node→10 kΩ→GND</li>
+          <li><b>Power:</b> LiPo + TP4056 USB‑C charger, wrist‑mounted</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🧤 Smart Glove — Right <span class="tag">glove_id 1</span></h3>
+        <ul>
+          <li>Identical hardware, mirrored layout</li>
+          <li>Own binary flashed with <span class="pin">GLOVE_ID=1</span></li>
+          <li>Advertises as <span class="pin">GymMind-Glove-1</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- CAMERA -->
+    <div class="card" style="width:270px;">
+      <h3>📷 Camera Source <span class="tag">interchangeable</span></h3>
+      <ul>
+        <li><b>CSI (current default):</b> OV5647 module on RPi5 CSI‑2 ribbon → <span class="pin">picamera2</span>/libcamera</li>
+        <li><b>UVC (USB, fallback / alt):</b> plain USB webcam, or ESP32‑P4 + OV5647 bridge (custom firmware) → <span class="pin">/dev/video*</span> via <span class="pin">uvcvideo</span></li>
+        <li>Pinned mode: MJPEG, mono 2D pose (1 inference/frame)</li>
+        <li>Placed side‑on (sagittal plane)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ARROWS INTO HOST -->
+  <div class="row" style="margin-top:6px;">
+    <div class="arrow-col">
+      <div class="arrow">
+        <div class="line"></div>
+        <div class="tri"></div>
+        <div class="label ble-label">BLE GATT notify · ~100 Hz</div>
+      </div>
+    </div>
+    <div class="arrow-col" style="min-width:270px;">
+      <div class="arrow">
+        <div class="line"></div>
+        <div class="tri"></div>
+        <div class="label usb-label">USB (UVC) or CSI ribbon</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOST -->
+  <div class="host">
+    <div class="host-head">
+      <h2>🖥️ Compute Host — Raspberry Pi 5 (Linux)</h2>
+      <span>originally Arduino UNO Q — ADR‑0001 / ADR‑0012</span>
+    </div>
+    <div class="modules">
+      <div class="module"><b>Sensor Manager</b><span>BLE central (bleak), GloveRegistry pins MAC→L/R, decodes GlovePacket</span></div>
+      <div class="module"><b>Capture Backend</b><span>cv2.VideoCapture (UVC) or Picamera2Capture (CSI) — same read() shape</span></div>
+      <div class="module"><b>Pose Backend</b><span>MediaPipe BlazePose, mono 2D landmarks per frame</span></div>
+      <div class="module"><b>Metrics + Filter</b><span>joint angles, spine proxy, 2‑state Kalman filter per channel</span></div>
+      <div class="module"><b>Fusion</b><span>merges vision metrics + glove IMU/pressure on a shared timeline</span></div>
+      <div class="module"><b>Decision Engine</b><span>rep counting, form rules, hold coaching, cue generation</span></div>
+      <div class="module"><b>Display Renderer</b><span>vision/gui.py (panel) or muscle_gui (muscle map) → local screen</span></div>
+      <div class="module"><b>Voice / Cue Dispatcher</b><span>sends cue events onward to companion app</span></div>
+      <div class="module"><b>History Log</b><span>session_start / reps / session_end written to disk</span></div>
+    </div>
+    <div class="module-flow">glove packets + video frames → pose → metrics → filter → fusion → decision engine → render + cues</div>
+  </div>
+
+  <!-- ARROWS TO OUTPUTS -->
+  <div class="row" style="margin-top:6px;">
+    <div class="arrow-col">
+      <div class="arrow">
+        <div class="line"></div>
+        <div class="tri"></div>
+        <div class="label" style="color:var(--muted);">HDMI / local display</div>
+      </div>
+    </div>
+    <div class="arrow-col">
+      <div class="arrow">
+        <div class="line"></div>
+        <div class="tri"></div>
+        <div class="label bt-label">Bluetooth (cue events)</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-label">Outputs</p>
+  <div class="row">
+    <div class="card">
+      <h3>🖵 On‑screen Display</h3>
+      <ul>
+        <li>Monitor/HDMI attached to the RPi5</li>
+        <li>Letterboxed video + skeleton overlay or front/back muscle‑activation chart</li>
+        <li>Status strip: COASTING, camera TILT, glove source, fps</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📱 Android Companion App</h3>
+      <ul>
+        <li>Kotlin + Jetpack Compose, thin client</li>
+        <li>Receives cue events over Bluetooth</li>
+        <li>On‑device TTS → Bluetooth headphones (low latency)</li>
+        <li>Shows live rep count + post‑set summary</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:var(--ble)"></i> BLE (gloves → host)</span>
+  <span><i class="dot" style="background:var(--i2c)"></i> I2C (IMU on glove)</span>
+  <span><i class="dot" style="background:var(--adc)"></i> ADC (FSR on glove)</span>
+  <span><i class="dot" style="background:var(--usb)"></i> USB‑UVC / CSI (camera → host)</span>
+  <span><i class="dot" style="background:var(--bt)"></i> Bluetooth (host → phone)</span>
+  <span><i class="dot" style="background:var(--power)"></i> Power (LiPo/TP4056)</span>
+</div>
+
+</body>
+</html>

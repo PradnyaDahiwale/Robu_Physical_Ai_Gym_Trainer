@@ -1,0 +1,89 @@
+GymMind AI - Flashing the ESP32-P4 UVC webcam firmware from Windows
+=====================================================================
+
+The device is plugged into your Windows laptop, but the firmware was built
+on this remote machine. So: copy 3 files down to Windows, then flash from
+Windows using esptool. All commands below are single-line on purpose so
+they paste cleanly into PuTTY / PowerShell without backtick line-continuation
+issues.
+
+------------------------------------------------------------
+STEP 1 - Copy the 3 built binaries from remote to Windows
+------------------------------------------------------------
+
+Files on this remote machine (already built):
+
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/bootloader/bootloader.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/partition_table/partition-table.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/esp_video_uvc.bin
+
+Flash offsets (need these in step 3):
+  bootloader.bin        -> 0x2000
+  partition-table.bin   -> 0x8000
+  esp_video_uvc.bin      -> 0x10000
+
+On Windows, open PowerShell and run (replace YOUR_USERNAME and REMOTE_HOST):
+
+mkdir C:\gymmind_flash
+cd C:\gymmind_flash
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/bootloader/bootloader.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/partition_table/partition-table.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/esp32p4-uvc-video/build/esp_video_uvc.bin .
+
+If scp/ssh is not set up from that laptop, use WinSCP or FileZilla (SFTP)
+with the same login instead - drag the 3 files into C:\gymmind_flash.
+
+------------------------------------------------------------
+STEP 2 - Install esptool on Windows
+------------------------------------------------------------
+
+pip install esptool
+
+------------------------------------------------------------
+STEP 3 - Find the COM port
+------------------------------------------------------------
+
+This board (Olimex ESP32-P4-DevKit) has TWO separate USB connectors:
+  - USB-C  = JTAG/serial (debug + flashing) - use THIS one for flashing
+  - USB-A  = UVC high-speed data port (only active after firmware boots)
+
+Plug the USB-C port into the laptop. Then check:
+  Device Manager -> Ports (COM & LPT)
+
+Or from PowerShell:
+  python -m serial.tools.list_ports
+
+Note the COM number, e.g. COM5.
+
+------------------------------------------------------------
+STEP 4 - Flash (single-line command, replace COM5 with your port)
+------------------------------------------------------------
+
+esptool.py --chip esp32p4 --port COM5 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 2MB 0x2000 bootloader.bin 0x8000 partition-table.bin 0x10000 esp_video_uvc.bin
+
+If "esptool.py" is not recognized, try:
+
+python -m esptool --chip esp32p4 --port COM5 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 2MB 0x2000 bootloader.bin 0x8000 partition-table.bin 0x10000 esp_video_uvc.bin
+
+------------------------------------------------------------
+STEP 5 - Verify
+------------------------------------------------------------
+
+Serial monitor on the same COM port (boot logs):
+  python -m serial.tools.miniterm COM5 115200
+
+Then plug the USB-A port into the laptop (or a hub) too - the UVC device
+should now enumerate. Check Device Manager or open the Windows Camera app;
+it should show up as a webcam.
+
+------------------------------------------------------------
+Notes
+------------------------------------------------------------
+
+- Pinned UVC mode for this project (ADR-0011): MJPEG 640x480 @30fps.
+- If USB-C flashing doesn't show a COM port at all, you may need the
+  CP210x or CH340 USB-UART driver depending on the board's onboard chip -
+  check Device Manager for an "Unknown device" / "Other devices" entry.
+- Backup firmware (if this one has issues): firmware/esp32p4/ov5647-uvc-webcam-esp32p4/
+  See BACKUP_NOTES.md in that directory for its own build/flash steps
+  (uses ESP-IDF idf.py flash directly, not raw esptool offsets).

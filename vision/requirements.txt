@@ -1,0 +1,25 @@
+# Vision (USB camera + pose/angle detection) Python dependencies.
+#
+# Install: pip install -r vision/requirements.txt
+
+opencv-contrib-python==4.11.0.86   # cv2; pinned to match mediapipe's own numpy<2 pin below.
+                                    # Do NOT also install opencv-python / opencv-python-headless
+                                    # alongside this — they share the cv2/ namespace and installing
+                                    # more than one at a time corrupts the shared package.
+mediapipe==0.10.21                 # pose_backend.MediaPipeBackend uses the legacy mp.solutions.pose
+                                    # API. mediapipe>=1.0.0 removed mp.solutions.* entirely in favor
+                                    # of the Tasks API, breaking this backend. Pinned rather than
+                                    # migrated to Tasks API given the Aug 20 deadline.
+pyttsx3                            # offline TTS for the coach app's voice cues
+Pillow                             # vision/gui.py and vision/muscle_gui/ draw the whole
+                                    # UI through PIL (anti-aliased text, rounded rects,
+                                    # polygons). It was previously only present by
+                                    # accident, via mediapipe -> matplotlib -> pillow;
+                                    # declared explicitly so a leaner install can't
+                                    # break the windowed modes.
+
+# CSI capture path only (--source csi, ADR-0012: RPi5 + OV5647 via vision/csi_capture.py).
+# Not a pip package here on purpose -- picamera2 ships with Raspberry Pi OS's system Python
+# (apt: python3-picamera2) and pulls in libcamera bindings that don't build via pip off-Pi.
+# On the RPi5: sudo apt install -y python3-picamera2
+# (skip entirely if only using --source uvc, the default)

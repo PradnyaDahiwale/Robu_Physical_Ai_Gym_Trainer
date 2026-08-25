@@ -1,0 +1,119 @@
+GymMind AI - Flashing the ESP32-C3-MINI-1 glove firmware from Windows
+=======================================================================
+
+The glove board is plugged into your Windows laptop, but the firmware was
+built on this remote machine. So: copy 3 files down to Windows, then flash
+from Windows using esptool. All commands below are single-line on purpose
+so they paste cleanly (or can just be retyped) without line-continuation
+issues.
+
+------------------------------------------------------------
+STEP 1 - Copy the 3 built binaries from remote to Windows
+------------------------------------------------------------
+
+Files on this remote machine (already built, GLOVE_ID=0 / left glove):
+
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/bootloader.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/partitions.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/firmware.bin
+
+Flash offsets (need these in step 4):
+  bootloader.bin   -> 0x0
+  partitions.bin   -> 0x8000
+  firmware.bin     -> 0x10000
+
+On Windows, open PowerShell and run (replace YOUR_USERNAME and REMOTE_HOST):
+
+mkdir C:\gymmind_glove_flash
+cd C:\gymmind_glove_flash
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/bootloader.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/partitions.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/glove/build_output/firmware.bin .
+
+If scp/ssh is not set up from that laptop, use WinSCP or FileZilla (SFTP)
+with the same login instead - drag the 3 files into C:\gymmind_glove_flash.
+
+------------------------------------------------------------
+STEP 2 - Install esptool on Windows
+------------------------------------------------------------
+
+pip install esptool
+
+------------------------------------------------------------
+STEP 3 - Find the COM port
+------------------------------------------------------------
+
+The ESP32-C3-DevKitM-1 board has a single USB port for both power and
+programming (onboard USB-to-UART bridge chip, e.g. CP2102/CP210x - this is
+NOT the ESP32-C3's native USB-Serial-JTAG peripheral on this board).
+
+Plug it into the laptop, then check:
+  Device Manager -> Ports (COM & LPT)
+
+Look for something like "Silicon Labs CP210x USB to UART Bridge (COMx)".
+
+Or from PowerShell:
+  python -m serial.tools.list_ports
+
+Note the COM number, e.g. COM6.
+
+If it shows up under "Other devices" or "Unknown device" instead of Ports,
+you need the CP210x VCP driver (search "CP210x driver Windows" on Silicon
+Labs' site - small signed installer). If the chip turns out to be CH340
+instead, look for "CH340" in Device Manager and grab the WCH driver.
+
+------------------------------------------------------------
+STEP 4 - Flash (single-line command, replace COM6 with your port)
+------------------------------------------------------------
+
+esptool.py --chip esp32c3 --port COM6 --baud 460800 write_flash --flash_mode qio --flash_freq 80m --flash_size 4MB 0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin
+
+If "esptool.py" is not recognized, try:
+
+python -m esptool --chip esp32c3 --port COM6 --baud 460800 write_flash --flash_mode qio --flash_freq 80m --flash_size 4MB 0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin
+
+KNOWN ISSUE - boot loops forever with only ROM banner (TG0WDT_SYS_RST /
+RTCWDT_RTC_RST repeating, never reaches app):
+Many ESP32-C3 Super Mini clone boards have an onboard flash chip that does
+not reliably support QIO mode - the bootloader crashes before printing
+anything past "ets_loader.c 78" and the watchdog resets it in a loop.
+Fix - erase flash fully, then reflash with DIO mode instead of QIO:
+
+esptool.py --chip esp32c3 --port COM6 --baud 115200 erase_flash
+
+esptool.py --chip esp32c3 --port COM6 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 4MB 0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin
+
+If it still loops, also drop --flash_freq to 40m (some clones are flaky
+at 80MHz too). This DIO fix applies whether flashing via the onboard
+USB-C port or via an external FTDI adapter (see FTDI_FLASH_WIRING.txt).
+
+------------------------------------------------------------
+STEP 5 - Verify
+------------------------------------------------------------
+
+Serial monitor on the same COM port at 115200 baud:
+  python -m serial.tools.miniterm COM6 115200
+
+Expect to see: [glove] ready, advertising as GymMind-Glove-0
+
+Then scan for BLE device "GymMind-Glove-0" from any phone BLE scanner app
+(nRF Connect, LightBlue, etc.) to confirm it's advertising the sensor-stream
+GATT service (UUID starting 9c6f0001-...).
+
+------------------------------------------------------------
+Notes - flashing the SECOND (right) glove
+------------------------------------------------------------
+
+- This prebuilt image is GLOVE_ID=0 (LEFT glove). Flashing the same image
+  onto a second board would make both gloves indistinguishable to
+  GloveRegistry (runtime/sensor_manager/registry.py) - do not do that.
+- To get a RIGHT glove (GLOVE_ID=1), a separate build is needed on the
+  remote machine first:
+    cd firmware/glove
+    (edit GLOVE_ID to 1 in src/main.cpp)
+    pio run
+  This produces new .bin files to copy down and flash the same way, but
+  into a separate folder (e.g. C:\gymmind_glove_flash_right\) so you don't
+  overwrite the left glove's binaries.
+- Ask me to kick off that GLOVE_ID=1 build on the remote machine whenever
+  you're ready for the second glove.

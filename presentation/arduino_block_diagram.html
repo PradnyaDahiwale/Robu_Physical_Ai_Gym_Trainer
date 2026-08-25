@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI-Gym-Trainer</title>
+<style>
+  :root{
+    --ink:#1f2430;
+    --muted:#6b7280;
+    --frame:#d7dbe3;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    background:#ffffff;
+    margin:0;
+    font-family:Arial,Helvetica,"Segoe UI",sans-serif;
+    color:var(--ink);
+  }
+  .page{
+    max-width:1180px;
+    margin:0 auto;
+    padding:36px 24px 40px;
+  }
+  h1{
+    text-align:center;
+    font-size:27px;
+    margin:0 0 6px;
+    font-weight:700;
+  }
+  .sub{
+    text-align:center;
+    color:var(--muted);
+    font-size:16px;
+    margin:0 0 22px;
+  }
+  .frame{
+    border:1px solid var(--frame);
+    border-radius:6px;
+    padding:18px 10px 6px;
+    background:#ffffff;
+  }
+  svg{
+    display:block;
+    width:100%;
+    height:auto;
+  }
+  .caption{
+    font-size:14.5px;
+    color:var(--muted);
+    text-align:center;
+    margin:16px 4px 0;
+    line-height:1.6;
+  }
+  .legend{
+    display:flex;
+    justify-content:center;
+    gap:26px;
+    flex-wrap:wrap;
+    margin:20px 0 0;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  .legend .item{display:flex;align-items:center;gap:8px;}
+  .swatch{width:16px;height:16px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.25);}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>AI-Gym-Trainer</h1>
+  <p class="sub">Sensor, camera and output-device interfacing around the central controller</p>
+
+  <div class="frame">
+    <svg id="diagram" viewBox="0 0 1400 1000" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#3a3f4b"/>
+        </marker>
+      </defs>
+      <!-- lines, boxes and labels are drawn by the script below -->
+      <g id="lines"></g>
+      <g id="boxes"></g>
+      <g id="labels"></g>
+    </svg>
+
+    <div class="legend">
+      <span class="item"><i class="swatch" style="background:#eaf7ef;border-color:#35a06b"></i>Sensor / input device</span>
+      <span class="item"><i class="swatch" style="background:#eef4ff;border-color:#4a7fe0"></i>Central controller</span>
+      <span class="item"><i class="swatch" style="background:#fff8e1;border-color:#d9a521"></i>Output device</span>
+      <span class="item"><i class="swatch" style="background:#f5f5f5;border-color:#8a94a6"></i>Power</span>
+    </div>
+
+    <p class="caption">
+      Fig. 1 — Interfacing overview: two smart gloves (ESP32-C3-MINI-1 + MPU6050 IMU + FSR406 pressure
+      sensor) stream over BLE; the camera streams over USB/CSI; the controller runs pose estimation,
+      sensor fusion and the decision engine, then drives a local display and the Android companion app
+      over Bluetooth. Prototype currently runs this stack on a Raspberry&nbsp;Pi&nbsp;5 in place of the
+      Arduino UNO&nbsp;Q (board unavailable before the build deadline); the interfacing shown is host-agnostic.
+    </p>
+  </div>
+
+</div>
+
+<script>
+const nodes = {
+  arduino: { x:700, y:500, w:340, h:190,
+    fill:"#eef4ff", stroke:"#4a7fe0", bold:true,
+    title:"Arduino UNO Q",
+    lines:["Central Controller (Linux SBC)","Pose estimation · sensor fusion","Decision engine · rep coaching"] },
+
+  camera: { x:700, y:100, w:280, h:130,
+    fill:"#eaf7ef", stroke:"#35a06b",
+    title:"Camera Module",
+    lines:["USB webcam or ESP32-P4+OV5647","Mono 2D pose, MJPEG"] },
+
+  gloveL: { x:353.6, y:300, w:280, h:130,
+    fill:"#f2ecfb", stroke:"#8b5fbf",
+    title:"Smart Glove — Left",
+    lines:["ESP32-C3-MINI-1","MPU6050 (I2C) · FSR406 (ADC)"] },
+
+  gloveR: { x:353.6, y:700, w:280, h:130,
+    fill:"#f2ecfb", stroke:"#8b5fbf",
+    title:"Smart Glove — Right",
+    lines:["ESP32-C3-MINI-1","MPU6050 (I2C) · FSR406 (ADC)"] },
+
+  power: { x:700, y:900, w:280, h:120,
+    fill:"#f5f5f5", stroke:"#8a94a6",
+    title:"Power Supply",
+    lines:["5V USB-C to controller","LiPo + TP4056 on each glove"] },
+
+  android: { x:1046.4, y:700, w:280, h:130,
+    fill:"#ffeef0", stroke:"#e0637a",
+    title:"Android Companion App",
+    lines:["Rep count · set summary","Text-to-speech voice cues"] },
+
+  display: { x:1046.4, y:300, w:280, h:130,
+    fill:"#fff8e1", stroke:"#d9a521",
+    title:"On-screen Display",
+    lines:["Skeleton overlay / muscle map","Status strip (fps, glove src)"] },
+};
+
+const links = [
+  { from:"camera",  to:"arduino", dir:"in",  label:"USB (UVC) / CSI" },
+  { from:"gloveL",  to:"arduino", dir:"in",  label:"BLE, ~100 Hz" },
+  { from:"gloveR",  to:"arduino", dir:"in",  label:"BLE, ~100 Hz" },
+  { from:"power",   to:"arduino", dir:"in",  label:"5V DC" },
+  { from:"arduino", to:"display", dir:"out", label:"HDMI / video" },
+  { from:"arduino", to:"android", dir:"out", label:"Bluetooth" },
+];
+
+function edgePoint(cx, cy, w, h, tx, ty){
+  const dx = tx - cx, dy = ty - cy;
+  const hw = w/2, hh = h/2;
+  let scale = Infinity;
+  if (dx !== 0) scale = Math.min(scale, hw/Math.abs(dx));
+  if (dy !== 0) scale = Math.min(scale, hh/Math.abs(dy));
+  return [cx + dx*scale, cy + dy*scale];
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs){
+  const e = document.createElementNS(svgNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+const linesG = document.getElementById("lines");
+const boxesG = document.getElementById("boxes");
+const labelsG = document.getElementById("labels");
+
+links.forEach(link => {
+  const a = nodes[link.from], b = nodes[link.to];
+  const pA = edgePoint(a.x, a.y, a.w, a.h, b.x, b.y);
+  const pB = edgePoint(b.x, b.y, b.w, b.h, a.x, a.y);
+
+  const line = el("line", {
+    x1:pA[0], y1:pA[1], x2:pB[0], y2:pB[1],
+    stroke:"#3a3f4b", "stroke-width":1.6,
+    "marker-end":"url(#arrow)"
+  });
+  linesG.appendChild(line);
+
+  const mx = (pA[0]+pB[0])/2, my = (pA[1]+pB[1])/2;
+  const textW = link.label.length * 8.4 + 20;
+  labelsG.appendChild(el("rect", {
+    x:mx - textW/2, y:my - 14, width:textW, height:28,
+    fill:"#ffffff", stroke:"#d7dbe3", rx:5
+  }));
+  const t = el("text", {
+    x:mx, y:my + 5, "text-anchor":"middle",
+    "font-size":15, "font-family":"Arial,Helvetica,sans-serif",
+    fill:"#1f2430"
+  });
+  t.textContent = link.label;
+  labelsG.appendChild(t);
+});
+
+Object.values(nodes).forEach(n => {
+  boxesG.appendChild(el("rect", {
+    x:n.x - n.w/2, y:n.y - n.h/2, width:n.w, height:n.h,
+    rx:10, fill:n.fill, stroke:n.stroke, "stroke-width":1.8
+  }));
+
+  const title = el("text", {
+    x:n.x, y:n.y - n.h/2 + (n.bold ? 36 : 30),
+    "text-anchor":"middle",
+    "font-size": n.bold ? 21 : 18,
+    "font-weight":700,
+    "font-family":"Arial,Helvetica,sans-serif",
+    fill:"#1f2430"
+  });
+  title.textContent = n.title;
+  boxesG.appendChild(title);
+
+  n.lines.forEach((line, i) => {
+    const t = el("text", {
+      x:n.x, y:n.y - n.h/2 + (n.bold ? 66 : 55) + i*22,
+      "text-anchor":"middle",
+      "font-size": n.bold ? 16 : 15,
+      "font-family":"Arial,Helvetica,sans-serif",
+      fill:"#4b5160"
+    });
+    t.textContent = line;
+    boxesG.appendChild(t);
+  });
+});
+</script>
+
+</body>
+</html>

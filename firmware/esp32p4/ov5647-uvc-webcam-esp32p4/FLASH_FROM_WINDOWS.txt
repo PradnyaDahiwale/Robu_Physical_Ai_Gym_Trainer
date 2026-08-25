@@ -1,0 +1,124 @@
+GymMind AI - Flashing the ESP32-P4 + OV5647 backup UVC bridge firmware from Windows
+====================================================================================
+
+This is the BACKUP bridge firmware (see BACKUP_NOTES.md and ADR-0011). Use this
+build if your board is a Waveshare ESP32-P4 / "ESP32-P4 Nano" family board (plain
+USB-A connector wired straight to the chip's USB-HS peripheral) rather than the
+Olimex ESP32-P4-DevKit that the primary esp32p4-uvc-video firmware targets. If you
+wired to guessed DP/DN header pins on a Nano-style board and got no COM port / no
+enumeration at all, that mismatch is why - this firmware needs no header wiring,
+just a USB-A-to-USB-A cable.
+
+The firmware was built on the remote machine (Docker, espressif/idf:v6.1-dev).
+Copy 3 files down to Windows, then flash from Windows using esptool.
+
+------------------------------------------------------------
+STEP 1 - Copy the 3 built binaries from remote to Windows
+------------------------------------------------------------
+
+Files on this remote machine (already built):
+
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/bootloader/bootloader.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/partition_table/partition-table.bin
+/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/ov5647_uvc_webcam.bin
+
+Flash offsets (need these in step 4):
+  bootloader.bin        -> 0x2000
+  partition-table.bin   -> 0x8000
+  ov5647_uvc_webcam.bin  -> 0x10000
+
+On Windows, open PowerShell and run (replace YOUR_USERNAME and REMOTE_HOST):
+
+mkdir C:\gymmind_flash_backup
+cd C:\gymmind_flash_backup
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/bootloader/bootloader.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/partition_table/partition-table.bin .
+scp YOUR_USERNAME@REMOTE_HOST:/local/mnt/workspace/sburadka/AI-Gym-Trainer/firmware/esp32p4/ov5647-uvc-webcam-esp32p4/build/ov5647_uvc_webcam.bin .
+
+If scp/ssh is not set up from that laptop, use WinSCP or FileZilla (SFTP)
+with the same login instead - drag the 3 files into C:\gymmind_flash_backup.
+
+------------------------------------------------------------
+STEP 2 - Install esptool on Windows
+------------------------------------------------------------
+
+pip install esptool
+
+------------------------------------------------------------
+STEP 3 - Find the COM port
+------------------------------------------------------------
+
+This board has TWO separate USB connectors, same split as the Olimex board:
+  - USB-C  = JTAG/serial (debug + flashing) - use THIS one for flashing
+  - USB-A  = UVC high-speed data port (only active after firmware boots)
+
+Plug the USB-C port into the laptop. Then check:
+  Device Manager -> Ports (COM & LPT)
+
+Or from PowerShell:
+  python -m serial.tools.list_ports
+
+Note the COM number, e.g. COM5.
+
+If it shows up under "Other devices" or "Unknown device" instead of Ports, you
+need the CP210x or CH340 USB-UART driver depending on the board's onboard chip.
+
+------------------------------------------------------------
+STEP 4 - Flash (single-line command, replace COM5 with your port)
+------------------------------------------------------------
+
+esptool.py --chip esp32p4 --port COM5 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 16MB 0x2000 bootloader.bin 0x8000 partition-table.bin 0x10000 ov5647_uvc_webcam.bin
+
+If "esptool.py" is not recognized, try:
+
+python -m esptool --chip esp32p4 --port COM5 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 16MB 0x2000 bootloader.bin 0x8000 partition-table.bin 0x10000 ov5647_uvc_webcam.bin
+
+Note: this build uses flash_size 16MB (not 2MB like the primary firmware) -
+this firmware's sdkconfig.defaults targets a 16MB flash chip with a single
+factory app partition.
+
+------------------------------------------------------------
+STEP 5 - Verify
+------------------------------------------------------------
+
+Serial monitor on the same COM port (boot logs):
+  python -m serial.tools.miniterm COM5 115200
+
+Then plug the USB-A port into the laptop (or a hub) too - the UVC device
+should now enumerate. Check Device Manager or open the Windows Camera app;
+it should show up as a webcam ("OV5647 UVC Webcam" per this firmware's
+USB descriptors - CONFIG_TUSB_PRODUCT).
+
+Confirm the negotiated mode matches ADR-0011's pinned contract:
+  v4l2-ctl -d /dev/video0 --list-formats-ext     (on the Linux host, if that's
+                                                    where the pipeline runs)
+Expect MJPG 640x480 @15fps (this backup firmware's native mode - a 2x downscale
+from its 1280x960 binned sensor capture, no crop, unlike the primary firmware's
+640x480 which is center-cropped from 1080p).
+
+------------------------------------------------------------
+Notes
+------------------------------------------------------------
+
+- Board mismatch gotcha: this firmware's board_profile is "esp32p4_nano_32r16f"
+  (app_config.json) - it targets the ESP32-P4 Nano / Waveshare ESP32-P4 board
+  family. If you have an Olimex ESP32-P4-DevKit instead, use the PRIMARY
+  firmware (../esp32p4-uvc-video/) and its own FLASH_FROM_WINDOWS.txt instead -
+  the two are not interchangeable at the hardware-wiring level even though both
+  produce the same UVC output per ADR-0011.
+- USB-HS on this board is still on dedicated internal wiring to the USB-A
+  connector, not routed through the USB-C port - USB-C stays JTAG/serial only,
+  same gotcha as the Olimex board, just without exposed bare header pins to
+  miswire.
+- Uses Isochronous (ISOC) USB transfer, not Bulk - required for broad UVC host
+  compatibility (notably macOS AVFoundation); shouldn't matter for Windows but
+  is a difference from the primary firmware worth knowing if debugging USB
+  descriptor issues.
+- Built against a pinned `espressif/usb` component version 1.1.0 (see
+  main/idf_component.yml) instead of "*" - versions >=1.2.0 require a HAL
+  component (`esp_hal_usb`) that doesn't exist yet in the espressif/idf:v6.1-dev
+  snapshot used for this build, and CMake fails with "unknown name" if left
+  unpinned. Two struct-initializer fields in main/camera_pipeline.c
+  (`jpeg_encode_cfg_t.pixel_reverse`, `esp_isp_ccm_config_t.flags`) were also
+  removed for the same reason - those fields don't exist in this IDF snapshot's
+  driver headers. Re-check both if bumping the IDF Docker image version later.

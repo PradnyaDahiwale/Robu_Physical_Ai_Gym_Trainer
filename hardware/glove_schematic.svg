@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="760" viewBox="0 0 1150 760" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 24px; font-weight: bold; fill: #1a2332; }
+      .subtitle { font-size: 13px; fill: #55617a; }
+      .chip { fill: #22293a; stroke: #0d1119; stroke-width: 2; }
+      .chiptxt { font-size: 12px; font-weight: bold; fill: #ffffff; }
+      .pin { font-size: 10.5px; fill: #dfe6f5; }
+      .sensor { fill: #eef2f8; stroke: #7f8db0; stroke-width: 2; }
+      .sensortxt { font-size: 12px; font-weight: bold; fill: #1a2332; }
+      .wire { stroke: #4a5878; stroke-width: 2; fill: none; }
+      .wire-pwr { stroke: #c23b3b; stroke-width: 2; fill: none; }
+      .wire-gnd { stroke: #2b2b2b; stroke-width: 2; fill: none; }
+      .wire-i2c { stroke: #2e9e6b; stroke-width: 2; fill: none; }
+      .wire-adc { stroke: #b8860b; stroke-width: 2; fill: none; }
+      .lbl { font-size: 11px; fill: #1a2332; }
+      .lblsm { font-size: 10px; fill: #55617a; }
+      .secthead { font-size: 14px; font-weight: bold; fill: #1a2332; }
+      .note { font-size: 11px; fill: #55617a; }
+      .box { fill: none; stroke: #b7c0d4; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    </style>
+  </defs>
+
+  <text x="40" y="42" class="title">GymMind AI — Smart Glove Electrical Schematic (v2, budget build)</text>
+  <text x="40" y="62" class="subtitle">ESP32-C3-MINI-1 · MPU6050 (I2C) · single FSR406 (native ADC1) · per glove, mirror for the second</text>
+
+  <!-- ================= MCU ================= -->
+  <rect x="460" y="260" width="230" height="260" rx="10" class="chip"/>
+  <text x="575" y="286" text-anchor="middle" class="chiptxt">ESP32-C3-MINI-1</text>
+  <text x="575" y="302" text-anchor="middle" font-size="10" fill="#b9c3da">RISC-V · BLE 5.0 · 5x ADC1</text>
+
+  <!-- MCU left-side pins (I2C) -->
+  <text x="470" y="340" class="pin">GPIO4 (SDA) ●</text>
+  <text x="470" y="358" class="pin">GPIO5 (SCL) ●</text>
+  <text x="470" y="376" class="pin">3V3        ●</text>
+  <text x="470" y="394" class="pin">GND        ●</text>
+
+  <!-- MCU right-side pins (ADC + power) -->
+  <text x="680" y="340" text-anchor="end" class="pin">● GPIO3 (ADC1_CH3)</text>
+  <text x="680" y="358" text-anchor="end" class="pin">● 3V3</text>
+  <text x="680" y="376" text-anchor="end" class="pin">● GND</text>
+  <text x="680" y="394" text-anchor="end" class="pin">● BAT+ (VBAT via TP4056)</text>
+  <text x="680" y="412" text-anchor="end" class="pin">● BAT-</text>
+  <text x="680" y="430" text-anchor="end" class="pin">● USB-C (charge only)</text>
+  <text x="680" y="466" text-anchor="middle" font-size="10" fill="#9fb0d0">antenna →</text>
+
+  <!-- ================= MPU6050 ================= -->
+  <rect x="130" y="290" width="150" height="110" rx="8" class="sensor"/>
+  <text x="205" y="315" text-anchor="middle" class="sensortxt">MPU6050</text>
+  <text x="205" y="332" text-anchor="middle" font-size="10" fill="#55617a">6-axis IMU (accel+gyro)</text>
+  <text x="205" y="348" text-anchor="middle" font-size="10" fill="#55617a">GY-521 breakout, I2C</text>
+  <text x="145" y="370" class="pin" fill="#1a2332">VCC ●</text>
+  <text x="145" y="386" class="pin" fill="#1a2332">GND ●</text>
+  <text x="255" y="370" text-anchor="end" class="pin" fill="#1a2332">● SDA</text>
+  <text x="255" y="386" text-anchor="end" class="pin" fill="#1a2332">● SCL</text>
+
+  <!-- ================= FSR406 ================= -->
+  <rect x="130" y="470" width="150" height="110" rx="8" class="sensor"/>
+  <text x="205" y="495" text-anchor="middle" class="sensortxt">FSR406</text>
+  <text x="205" y="512" text-anchor="middle" font-size="10" fill="#55617a">single-zone FSR</text>
+  <text x="205" y="528" text-anchor="middle" font-size="10" fill="#55617a">39.6mm sq. active area</text>
+  <text x="145" y="550" class="pin" fill="#1a2332">Leg 1 ●</text>
+  <text x="255" y="550" text-anchor="end" class="pin" fill="#1a2332">● Leg 2</text>
+
+  <!-- FSR voltage-divider resistor (external, to GND) -->
+  <g>
+    <rect x="330" y="530" width="14" height="46" fill="#e8e2d6" stroke="#8a7f66" stroke-width="1.5"/>
+    <line x1="337" x2="337" y1="530" y2="500" class="wire"/>
+    <text x="352" y="558" class="lbl">R_pulldown</text>
+    <text x="352" y="572" class="lblsm">10 kΩ, FSR leg2 → GND</text>
+  </g>
+
+  <!-- ================= WIRES ================= -->
+  <!-- I2C: MPU6050 SDA/SCL -> MCU GPIO4/5 -->
+  <path class="wire-i2c" d="M 255 370 L 420 370 L 420 340 L 460 340"/>
+  <path class="wire-i2c" d="M 255 386 L 400 386 L 400 358 L 460 358"/>
+  <text x="330" y="308" class="lblsm" fill="#2e9e6b">I2C bus (shared, 4.7kΩ pull-ups to 3V3)</text>
+
+  <!-- Power: MPU6050 VCC/GND -->
+  <path class="wire-pwr" d="M 145 370 L 60 370 L 60 376 L 470 376"/>
+  <path class="wire-gnd" d="M 145 386 L 40 386 L 40 394 L 470 394"/>
+
+  <!-- FSR divider node -> MCU ADC GPIO3 -->
+  <path class="wire-adc" d="M 344 553 L 420 553 L 420 340 L 680 340"/>
+  <text x="420" y="620" class="lblsm" fill="#b8860b">FSR/R_pulldown midpoint → ADC1_CH3 (GPIO3)</text>
+
+  <!-- FSR leg1 -> 3V3 -->
+  <path class="wire-pwr" d="M 145 550 L 100 550 L 100 358 L 680 358"/>
+  <!-- FSR leg2 -> GND (through divider node, already grounded via R_pulldown) -->
+  <path class="wire-gnd" d="M 255 550 L 337 550 L 337 576 L 337 576"/>
+  <path class="wire-gnd" d="M 337 576 L 700 576 L 700 376 L 680 376"/>
+
+  <!-- Battery -->
+  <g>
+    <rect x="760" y="360" width="90" height="50" rx="6" fill="#fef3e0" stroke="#c98a1f" stroke-width="1.5"/>
+    <text x="805" y="382" text-anchor="middle" font-size="10" font-weight="bold" fill="#8a5a10">LiPo 3.7V</text>
+    <text x="805" y="397" text-anchor="middle" font-size="9" fill="#8a5a10">150–300 mAh</text>
+    <path class="wire-pwr" d="M 760 394 L 680 394"/>
+    <path class="wire-gnd" d="M 760 405 L 700 405 L 700 412 L 680 412"/>
+  </g>
+  <g>
+    <rect x="880" y="345" width="120" height="80" rx="6" fill="#eef2f8" stroke="#7f8db0" stroke-width="1.5"/>
+    <text x="940" y="368" text-anchor="middle" font-size="10" font-weight="bold" fill="#1a2332">TP4056</text>
+    <text x="940" y="382" text-anchor="middle" font-size="9" fill="#55617a">USB-C charge module</text>
+    <text x="940" y="396" text-anchor="middle" font-size="9" fill="#55617a">BAT+/BAT- to MCU</text>
+    <text x="940" y="410" text-anchor="middle" font-size="9" fill="#55617a">OUT+/OUT- to LiPo</text>
+    <path class="wire-pwr" d="M 880 394 L 850 394 L 850 394"/>
+  </g>
+
+  <!-- ================= LEGEND ================= -->
+  <text x="40" y="640" class="secthead">Wiring legend</text>
+  <line x1="40" x2="80" y1="660" y2="660" class="wire-pwr"/>
+  <text x="88" y="664" class="lbl">3V3 / BAT+ (power)</text>
+  <line x1="260" x2="300" y1="660" y2="660" class="wire-gnd"/>
+  <text x="308" y="664" class="lbl">GND</text>
+  <line x1="380" x2="420" y1="660" y2="660" class="wire-i2c"/>
+  <text x="428" y="664" class="lbl">I2C (SDA/SCL)</text>
+  <line x1="560" x2="600" y1="660" y2="660" class="wire-adc"/>
+  <text x="608" y="664" class="lbl">Analog (ADC1)</text>
+
+  <text x="40" y="694" class="note">FSR406 has no polarity; wire as a voltage divider: 3V3 → FSR → node → 10 kΩ → GND. Node feeds GPIO3 (ADC1_CH3).</text>
+  <text x="40" y="710" class="note">MPU6050 AD0 pin left floating/GND → I2C addr 0x68. Shared 4.7 kΩ pull-ups on SDA/SCL to 3V3 if the breakout lacks them.</text>
+  <text x="40" y="726" class="note">GPIO5 is ADC2-capable but used here for SCL only — ADC2 is unreliable with BLE active (Espressif errata), so the FSR stays on ADC1 (GPIO3).</text>
+  <text x="40" y="742" class="note">Mirror this schematic for the right glove (glove_id = 1 in the BLE packet). See glove_sensor_layout.svg for physical placement.</text>
+</svg>
